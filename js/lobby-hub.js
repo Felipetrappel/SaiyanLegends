@@ -96,6 +96,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
     const me = myInfo();
     for (const q of others.values()) sprite(q.character, q.x, q.f, q.mv2, q.name || 'Jogador', false, q.tag, q.vip);
     sprite(me.character, pos, face, moving, me.name, true, svc.myTag);
+    if (window.SLWind) SLWind.draw(ctx, g.W, g.H);
   }
   raf = requestAnimationFrame(frame);
   return () => { cancelAnimationFrame(raf); if (joined) svc.hubLeave(); svc.off('hub', onHub); svc.off('status', onStatus); svc.off('chat', onChat); ro.disconnect(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); hud.remove(); removeEventListener('resize', fs._rl); };

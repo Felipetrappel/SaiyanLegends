@@ -222,6 +222,7 @@ class GameScene {
       ctx.strokeStyle = '#ff8a00'; for (const p of w.projectiles) if (p.dbg) ctx.strokeRect(p.dbg.l, p.dbg.t, p.dbg.r - p.dbg.l, p.dbg.b - p.dbg.t); // hitbox do poder
     }
     ctx.restore();
+    if (window.SLWind) SLWind.draw(ctx, W, H);
     if (this.debug) {
       const k = this.dpr, under = this.mask.at(Math.floor(b.x), Math.floor(b.y)), h = b.hit;
       ctx.font = `${13 * k}px Upheaval,monospace`; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3 * k;
