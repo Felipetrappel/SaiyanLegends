@@ -47,7 +47,8 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   const fit = () => { const r = p.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.max(2, Math.round(r.width * d)); cv.height = Math.max(2, Math.round(r.height * d)); };
   const ro = new ResizeObserver(fit); ro.observe(p); fit();
   const geo = () => { const W = cv.width, H = cv.height, s = Math.max(H / bg.height, W / (bg.width * PANELS)), dh = bg.height * s, vw = W / s, cx = Math.min(Math.max(pos - vw / 2, 0), Math.max(0, WW() - vw)); return { W, H, s, dh, vw, cx, oy: H - dh }; };
-  const pt = e => { if (Math.abs(((e.clientX - cv.getBoundingClientRect().left) / cv.getBoundingClientRect().width * geo().vw + geo().cx) - PORTAL()) < 130) { if (!inPortal) { inPortal = true; err.textContent = 'Entrando na batalha...'; SLQuickBattle.go().then(() => { err.textContent = ''; }, e => { err.textContent = e.message || 'Não foi possível entrar na batalha.'; }); } return; } const r = cv.getBoundingClientRect(), g = geo(); tx = Math.min(WW() - 60, Math.max(60, g.cx + (e.clientX - r.left) / r.width * g.vw)); };
+  const onPortal = e => { const r = cv.getBoundingClientRect(), g = geo(), ph = g.dh * .46, pw = ph * (pimg.width || 816) / (pimg.height || 974), gy = g.oy + g.dh * .84, sx = (PORTAL() - g.cx) * g.s, cx = (e.clientX - r.left) / r.width * g.W, cy = (e.clientY - r.top) / r.height * g.H; return Math.abs(cx - sx) < pw * .4 && cy > gy - ph && cy < gy; };
+  const pt = e => { if (onPortal(e)) { if (!inPortal) { inPortal = true; err.textContent = 'Entrando na batalha...'; SLQuickBattle.go().then(() => { err.textContent = ''; }, e => { err.textContent = e.message || 'Não foi possível entrar na batalha.'; }); } return; } const r = cv.getBoundingClientRect(), g = geo(); tx = Math.min(WW() - 60, Math.max(60, g.cx + (e.clientX - r.left) / r.width * g.vw)); };
   cv.addEventListener('pointerdown', pt);
   const kd = e => { if (e.target && e.target.tagName === 'INPUT') return; if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) { keys.add(e.code); e.preventDefault(); } else if (e.key === 'Escape') S.close(); }, ku = e => keys.delete(e.code);
   addEventListener('keydown', kd); addEventListener('keyup', ku);
@@ -75,7 +76,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
         ctx.shadowColor = '#b46cff'; ctx.shadowBlur = 14 + pu * 22; ctx.drawImage(pimg, Math.round(sxp - pw / 2), Math.round(gy - ph), pw, ph); ctx.shadowBlur = 0;
         const fz = Math.round(g.dh * .034); ctx.font = `800 ${fz}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.fillStyle = '#ffe27a'; ctx.strokeText('BATALHA', sxp, gy - ph - fz * .3); ctx.fillText('BATALHA', sxp, gy - ph - fz * .3); ctx.restore();
       }
-      const near = Math.abs(pos - px) < 55 && !jumpY; if (near && !inPortal) { inPortal = true; err.textContent = ''; SLQuickBattle.go().catch(e => { err.textContent = e.message || 'Não foi possível entrar na batalha.'; }); } else if (!near && Math.abs(pos - px) > 110) inPortal = false; }
+}
     const sprite = (id, x, face, moving, name, me, tag, vip) => {
       const d = C.get(C.all[id] ? id : Object.keys(C.all)[0]); if (!d || !d.img || !d.img.complete) return;
       const sc = Math.max(1, g.H * .14 / idleH(d)), f = frameOf(d, moving ? 'run' : 'idle', t), fy = g.oy + g.dh * (me ? .8 : .78) - (me ? jumpY * g.s * .6 : 0), sxp = (x - g.cx) * g.s;
