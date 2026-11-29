@@ -17,8 +17,8 @@ const chip = t => { const d = get(t); if (!d) return null; const k = String(t).t
 function drawName(ctx, tag, name, x, y, o = {}) {
   const d = get(tag), fs = o.size || 12, pad = Math.round(fs * .35); ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.font = `bold ${fs}px Upheaval,system-ui,sans-serif`;
   const nw = ctx.measureText(name).width, im = d && IMG[String(tag).toUpperCase()], ok = im && im.complete && im.naturalWidth; let tw = 0, bh = 0, bw = 0;
-  if (d) { if (ok) { bh = Math.round(fs * 1.7); bw = Math.round(bh * im.naturalWidth / im.naturalHeight); tw = bw + pad; } else { ctx.font = `800 ${Math.round(fs * .8)}px Upheaval,system-ui,sans-serif`; tw = ctx.measureText(d.label).width + pad * 2 + 4; } }
-  const vok = VIPI.complete && VIPI.naturalWidth, vbh = Math.round(fs * 1.7), vbw = vok ? Math.round(vbh * VIPI.naturalWidth / VIPI.naturalHeight) : 0;
+  if (d) { if (ok) { bh = Math.round(fs * 1.15); bw = Math.round(bh * im.naturalWidth / im.naturalHeight); tw = bw + pad; } else { ctx.font = `800 ${Math.round(fs * .8)}px Upheaval,system-ui,sans-serif`; tw = ctx.measureText(d.label).width + pad * 2 + 4; } }
+  const vok = VIPI.complete && VIPI.naturalWidth, vbh = Math.round(fs * 1.15), vbw = vok ? Math.round(vbh * VIPI.naturalWidth / VIPI.naturalHeight) : 0;
   const vw = o.vip ? (vok ? vbw + pad : (ctx.font = `800 ${Math.round(fs * .85)}px Upheaval,system-ui,sans-serif`, ctx.measureText('<VIP>').width + pad * 1.5)) : 0; ctx.font = `bold ${fs}px Upheaval,system-ui,sans-serif`;
   let sx = x - (nw + tw + vw) / 2; ctx.textAlign = 'left';
   if (d && ok) { ctx.imageSmoothingEnabled = true; ctx.drawImage(im, sx, y - bh * .78, bw, bh); sx += tw; }
