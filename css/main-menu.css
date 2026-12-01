@@ -714,3 +714,11 @@ button.rm-card{cursor:pointer;padding:0;text-align:center}
 .cf-body.cfx .cf-rc>b{font-size:24px}.cf-body.cfx .cf-ico{font-size:32px}
 
 .cf-overlay{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.6)}.cf-overlay .ns-fill{display:none}.cf-overlay .ns-stage{z-index:1}
+
+/* Chat menor (lobby e partida) */
+.lobbywrap .lb-chat{width:min(210px,26vw);gap:3px}
+.lobbywrap .lb-log{max-height:80px;font-size:11px;padding:3px 6px}
+.lobbywrap .lb-in{height:28px;font-size:11px;padding:0 8px;border-radius:7px}.lobbywrap .lb-send{width:32px;height:28px;font-size:13px;border-radius:7px}
+.mc-box{width:min(230px,28vw);top:150px;gap:3px}.mc-log{max-height:84px;font-size:11px}
+.mc-in{height:26px;font-size:11px;padding:0 8px}.mc-send{width:30px;height:26px;font-size:13px}.mc-err{font-size:10px}
+.mc-tg,.lobbywrap .lb-tg{width:36px;height:36px;font-size:16px}
