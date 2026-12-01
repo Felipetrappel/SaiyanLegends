@@ -14,7 +14,8 @@ function build(p, shut) {
   const art = el('img', 'cf-art', { src: 'assets/ui/settings.png', alt: '', draggable: false }), nav = el('div', 'cf-nav cfx'), body = el('div', 'cf-body cfx'), toast = el('div', 'ns-toast');
   const hs = (r, label) => { const b = el('button', 'cf-hs', { type: 'button' }); b.setAttribute('aria-label', label); b.style.cssText = `left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px`; return b; };
   const close = hs([1495, 30, 135, 105], 'Fechar'), resetB = hs([655, 648, 435, 90], 'Restaurar'), okB = hs([1130, 648, 430, 90], 'Aplicar');
-  stage.append(art, nav, body, close, resetB, okB, toast);
+  const patch = (cls, r, label) => { const d = el('div', 'cf-en ' + cls, { textContent: label }); d.style.cssText = `left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px`; d.setAttribute('data-notr', ''); return d; };   // só aparecem em inglês: cobrem o texto desenhado na arte
+  stage.append(art, nav, body, patch('t', [636, 62, 596, 80], 'SETTINGS'), patch('r', [704, 660, 358, 66], '↻ RESET'), patch('a', [1196, 662, 305, 62], '✓ APPLY'), close, resetB, okB, toast);
   let tab = 'geral', tt = 0;
   const say = m => { toast.textContent = m; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 2200); };
 
@@ -36,11 +37,13 @@ function build(p, shut) {
 
   const pages = {
     geral() {
-      const lang = el('div', 'cf-sel'); lang.append(el('span', 'fl', { textContent: '🇧🇷' }), el('span', '', { textContent: 'Português (BR)' }));
+      const lang = el('div', 'cf-langs'), L = window.SLI18n, mk = (id, img, name) => { const b = el('button', 'cf-lang', { type: 'button' }); b.dataset.id = id; b.append(el('img', '', { src: img, alt: '', draggable: false }), el('span', '', { textContent: name })); b.setAttribute('data-notr', ''); b.addEventListener('click', () => { if (L) L.set(id); render(); }); return b; };
+      lang.append(mk('pt-BR', 'assets/ui/flag-br.png', 'Português (BR)'), mk('en-US', 'assets/ui/flag-us.png', 'English (US)'));
+      const curL = () => (L ? (L.cur() === 'en' ? 'en-US' : 'pt-BR') : 'pt-BR'); lang.querySelectorAll('.cf-lang').forEach(b => b.classList.toggle('on', b.dataset.id === curL()));
       const vol = slider(() => (A ? A.state.volume : 0), v => { if (!A) return; A.setVolume(v); if (A.state.muted && v > 0) A.setMuted(false); });
       const ck1 = check('Música de fundo', musicOn, musicSet, !A), ck2 = check('Tela cheia', fsGet, fsSet, !(window.SLFullscreen));
       live.push(() => { vol.repaint(); ck1.repaint(); });
-      body.append(row('🌐', 'IDIOMA', lang, note('Por enquanto o jogo só existe em português.')), row('🎵', 'VOLUME DA MÚSICA', vol), el('div', 'cf-checks'));
+      body.append(row('🌐', 'IDIOMA', lang, note('Escolha o idioma do jogo. O chat é traduzido automaticamente entre os idiomas.')), row('🎵', 'VOLUME DA MÚSICA', vol), el('div', 'cf-checks'));
       body.lastChild.append(ck1, ck2);
     },
     ctrl() {

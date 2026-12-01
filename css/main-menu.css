@@ -722,3 +722,12 @@ button.rm-card{cursor:pointer;padding:0;text-align:center}
 .mc-box{width:min(230px,28vw);top:150px;gap:3px}.mc-log{max-height:84px;font-size:11px}
 .mc-in{height:26px;font-size:11px;padding:0 8px}.mc-send{width:30px;height:26px;font-size:13px}.mc-err{font-size:10px}
 .mc-tg,.lobbywrap .lb-tg{width:36px;height:36px;font-size:16px}
+
+/* idiomas */
+.cf-langs{display:flex;gap:14px}.cf-lang{display:flex;align-items:center;gap:12px;height:62px;padding:0 20px;border-radius:10px;background:#2a1260;border:3px solid #6a3fd0;color:#fff;font-size:24px;font-family:system-ui,sans-serif;font-weight:700}
+.cf-lang img{height:36px;width:auto;border-radius:4px;image-rendering:auto}.cf-lang.on{border-color:#ffd75a;box-shadow:0 0 16px #ffb21b88,inset 0 0 14px #ffb21b44}.cf-lang:hover{filter:brightness(1.2)}
+.cf-en{position:absolute;display:flex;align-items:center;justify-content:center;font:italic 900 54px system-ui,'Arial Black',sans-serif;color:#fff;pointer-events:none;box-sizing:border-box;letter-spacing:1px}
+html:not([lang=en]) .cf-en{display:none}
+.cf-en.t{background:linear-gradient(#5a0aa8,#3f0775 55%,#4e078e);font-size:60px;text-shadow:0 0 14px #c47bff,0 3px 0 #2b0050}
+.cf-en.r{background:linear-gradient(#6a0ccc,#4a059b);font-size:44px;border-radius:6px;text-shadow:0 3px 0 #1d0044}
+.cf-en.a{background:linear-gradient(#fdc105,#e98a02);color:#201000;font-size:44px;border-radius:6px;text-shadow:0 1px 0 #fff6}
