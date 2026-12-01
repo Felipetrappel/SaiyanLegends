@@ -4,7 +4,7 @@
 'use strict';
 const M = SaiyanMenu, S = M.screens, P = SL.Profile, C = SL.Characters, svc = SaiyanGame.service;
 const el = (t, c = '', p = {}) => Object.assign(document.createElement(t), { className: c, ...p });
-const bg = new Image(); bg.src = 'assets/ui/lobby-city.png'; const pimg = new Image(); pimg.src = 'assets/ui/portal.png';
+const bg = new Image(); bg.src = 'assets/ui/lobby-city.png'; const pimg = new Image(); pimg.src = 'assets/ui/portal.png'; const ximg = new Image(); ximg.src = 'assets/ui/portal-xmas.png';
 const frameOf = (def, anim, t) => { const a = (def.anims && def.anims[anim]) || def.anims.idle; return def.frames[a.f[Math.floor(t * (a.fps || 8)) % a.f.length]]; };
 const idleH = d => { try { return Math.max(...d.anims.idle.f.map(i => d.frames[i].h)); } catch (e) { return 60; } };
 const PANELS = 3;          // mundo = 3 painéis lado a lado: cenário · cenário espelhado · cenário (as emendas ficam contínuas)
@@ -24,7 +24,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   const fs = Object.create(SL.GameScene.prototype); fs.pad = {}; fs.pend = {}; fs.editing = false;
   const hud = el('div', 'ctl'), mv = el('div', 'move jm'), acts = el('div', 'acts'); mv.append(fs.makeJoystick());
   const dmb = c => { const b = el('button', 'cbtn ' + c + ' dm', { type: 'button', tabIndex: -1 }); b.innerHTML = `<img class="dmi" src="assets/ui/hud/${c}.png" alt="" draggable="false"><i class="cd"></i><i class="fx"></i>`; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (c === 'bt') jumpV = 520; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, () => b.classList.remove('on'))); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };
-  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let jumpV = 0, jumpY = 0, inPortal = false; const PORTAL = () => WW() / 2 + 700;
+  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let jumpV = 0, jumpY = 0, inPortal = false; const PORTALS = [{ img: pimg, off: 700, label: 'BATALHA', map: null, fx: false }, { img: ximg, off: -700, label: 'NATAL', map: 'xmas', fx: true }], PX = P => WW() / 2 + P.off;
   const WW = () => (bg.width || 1774) * PANELS; if (pos == null) pos = WW() / 2; let tx = pos, face = 1, moving = false, raf = 0, last = performance.now(), t = 0; const keys = new Set();
   /* ── outros jogadores (online) ── */
   const others = new Map(), bubbles = new Map();       // id → {name, character, x, tx, f, mv}  ·  nome → {text, until}
@@ -47,8 +47,9 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   const fit = () => { const r = p.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.max(2, Math.round(r.width * d)); cv.height = Math.max(2, Math.round(r.height * d)); };
   const ro = new ResizeObserver(fit); ro.observe(p); fit();
   const geo = () => { const W = cv.width, H = cv.height, s = Math.max(H / bg.height, W / (bg.width * PANELS)), dh = bg.height * s, vw = W / s, cx = Math.min(Math.max(pos - vw / 2, 0), Math.max(0, WW() - vw)); return { W, H, s, dh, vw, cx, oy: H - dh }; };
-  const onPortal = e => { const r = cv.getBoundingClientRect(), g = geo(), ph = g.dh * .46, pw = ph * (pimg.width || 816) / (pimg.height || 974), gy = g.oy + g.dh * .84, sx = (PORTAL() - g.cx) * g.s, cx = (e.clientX - r.left) / r.width * g.W, cy = (e.clientY - r.top) / r.height * g.H; return Math.abs(cx - sx) < pw * .4 && cy > gy - ph && cy < gy; };
-  const pt = e => { if (onPortal(e)) { if (!inPortal) { inPortal = true; err.textContent = 'Entrando na batalha...'; SLQuickBattle.go().then(() => { err.textContent = ''; }, e => { err.textContent = e.message || 'Não foi possível entrar na batalha.'; }); } return; } const r = cv.getBoundingClientRect(), g = geo(); tx = Math.min(WW() - 60, Math.max(60, g.cx + (e.clientX - r.left) / r.width * g.vw)); };
+  const pdim = (P, g) => { const ph = g.dh * (P.fx ? .4 : .46), iw = P.img.width || 816, ih = P.img.height || 974; return { ph, pw: ph * iw / ih }; };
+  const onPortal = e => { const r = cv.getBoundingClientRect(), g = geo(), gy = g.oy + g.dh * .84, cx = (e.clientX - r.left) / r.width * g.W, cy = (e.clientY - r.top) / r.height * g.H; return PORTALS.find(P => { const { ph, pw } = pdim(P, g), sx = (PX(P) - g.cx) * g.s; return Math.abs(cx - sx) < pw * .45 && cy > gy - ph - 6 && cy < gy + 6; }); };
+  const pt = e => { const P = onPortal(e); if (P) { if (!inPortal) { inPortal = true; err.textContent = 'Entrando na batalha...'; SLQuickBattle.go(P.map).then(() => { err.textContent = ''; }, e => { err.textContent = e.message || 'Não foi possível entrar na batalha.'; }).finally(() => { inPortal = false; }); } return; } const r = cv.getBoundingClientRect(), g = geo(); tx = Math.min(WW() - 60, Math.max(60, g.cx + (e.clientX - r.left) / r.width * g.vw)); };
   cv.addEventListener('pointerdown', pt);
   const kd = e => { if (e.target && e.target.tagName === 'INPUT') return; if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) { keys.add(e.code); e.preventDefault(); } else if (e.key === 'Escape') S.close(); }, ku = e => keys.delete(e.code);
   addEventListener('keydown', kd); addEventListener('keyup', ku);
@@ -70,13 +71,18 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       ctx.save(); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(sxp - 3, by, 6, g.dh * .2); ctx.fillStyle = '#c28a4a'; ctx.strokeStyle = '#3a210a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(sxp - bw / 2, by - fs2 * 2.2, bw, fs2 * 2.4, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#2a1405'; ctx.font = `800 ${Math.round(fs2 * .72)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(txt, sxp, by - fs2 * .55, bw - 10); ctx.restore(); };
     sign(WW() / 2 - 420, 'Aqui você não toma dano', 330); sign(WW() / 2 + 380, 'Lobby', 150);
-    { const px = PORTAL(), sxp = (px - g.cx) * g.s, gy = g.oy + g.dh * .84, ph = g.dh * .46, pw = ph * (pimg.width || 816) / (pimg.height || 974);
-      if (pimg.complete && pimg.width && sxp > -pw && sxp < g.W + pw) {
-        const pu = .5 + .5 * Math.sin(t * 3); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sxp, gy - 4, pw * .42, 9, 0, 0, 7); ctx.fill();
-        ctx.shadowColor = '#b46cff'; ctx.shadowBlur = 14 + pu * 22; ctx.drawImage(pimg, Math.round(sxp - pw / 2), Math.round(gy - ph), pw, ph); ctx.shadowBlur = 0;
-        const fz = Math.round(g.dh * .034); ctx.font = `800 ${fz}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.fillStyle = '#ffe27a'; ctx.strokeText('BATALHA', sxp, gy - ph - fz * .3); ctx.fillText('BATALHA', sxp, gy - ph - fz * .3); ctx.restore();
-      }
-}
+    PORTALS.forEach(P => { const sxp = (PX(P) - g.cx) * g.s, gy = g.oy + g.dh * .84, { ph, pw } = pdim(P, g), im = P.img;
+      if (!(im.complete && im.width && sxp > -pw && sxp < g.W + pw)) return;
+      const pu = .5 + .5 * Math.sin(t * 3), bob = P.fx ? Math.sin(t * 2) * g.dh * .008 : 0, top = Math.round(gy - ph - Math.abs(bob) * 1.2 - (P.fx ? g.dh * .01 : 0)); ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sxp, gy - 4, pw * (.42 - (P.fx ? Math.abs(bob) / g.dh * 8 : 0)), 9, 0, 0, 7); ctx.fill();
+      ctx.shadowColor = P.fx ? '#3fc8ff' : '#b46cff'; ctx.shadowBlur = 14 + pu * (P.fx ? 34 : 22); ctx.drawImage(im, Math.round(sxp - pw / 2), top, pw, ph); ctx.shadowBlur = 0;
+      if (P.fx) {   /* animação do portal de gelo: redemoinho girando no vórtice + cintilações subindo */
+        const vx = sxp - pw * .04, vy = top + ph * .56, rx = pw * .2, ry = ph * .23; ctx.save(); ctx.beginPath(); ctx.ellipse(vx, vy, rx, ry, 0, 0, 7); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+        for (let k = 0; k < 3; k++) { const a0 = t * 2.4 + k * 2.094; ctx.strokeStyle = `rgba(140,225,255,${.3 + .25 * pu})`; ctx.lineWidth = Math.max(2, pw * .035); ctx.beginPath();
+          for (let u = 0; u <= 1.001; u += .08) { const ang = a0 + u * 5, rr = u; ctx.lineTo(vx + Math.cos(ang) * rx * rr, vy + Math.sin(ang) * ry * rr); } ctx.stroke(); }
+        const gl = ctx.createRadialGradient(vx, vy, 0, vx, vy, ry); gl.addColorStop(0, `rgba(190,240,255,${.25 + .3 * pu})`); gl.addColorStop(1, 'rgba(190,240,255,0)'); ctx.fillStyle = gl; ctx.fillRect(vx - rx, vy - ry, rx * 2, ry * 2); ctx.restore();
+        ctx.fillStyle = '#d8f6ff'; for (let k = 0; k < 9; k++) { const ph0 = (t * .35 + k / 9) % 1, sx2 = sxp + Math.sin(k * 12.9 + t) * pw * .38, sy2 = gy - ph0 * ph * 1.05, z = Math.max(2, pw * .022) * (1 - ph0 * .5); ctx.globalAlpha = Math.sin(ph0 * Math.PI) * .9; ctx.fillRect(Math.round(sx2 - z / 2), Math.round(sy2 - z / 2), z, z); } ctx.globalAlpha = 1; }
+      const fz = Math.round(g.dh * .034); ctx.font = `800 ${fz}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.fillStyle = P.fx ? '#9be4ff' : '#ffe27a'; ctx.strokeText(P.label, sxp, top - fz * .3); ctx.fillText(P.label, sxp, top - fz * .3); ctx.restore(); });
     const sprite = (id, x, face, moving, name, me, tag, vip) => {
       const d = C.get(C.all[id] ? id : Object.keys(C.all)[0]); if (!d || !d.img || !d.img.complete) return;
       const sc = Math.max(1, g.H * .14 / idleH(d)), f = frameOf(d, moving ? 'run' : 'idle', t), fy = g.oy + g.dh * (me ? .8 : .78) - (me ? jumpY * g.s * .6 : 0), sxp = (x - g.cx) * g.s;
