@@ -701,3 +701,16 @@ button.rm-card{cursor:pointer;padding:0;text-align:center}
 .cg-list{position:absolute;box-sizing:border-box;background:#001343;overflow:auto;display:flex;flex-direction:column;gap:2px;color:#fff;font:700 1.9cqw 'Upheaval',monospace}.cg-empty{color:#0fe6f5;font-size:2.4cqw;line-height:1.4}
 .cg-row{display:flex;align-items:center;gap:1cqw}.cg-row b{color:#ffd23a}.cg-row small{flex:1;color:#9fd2ff;font-size:1.6cqw}.cg-d{background:transparent;border:0;cursor:pointer;font-size:2cqw;padding:0}
 .cg-out{position:absolute;text-align:center;display:flex;align-items:center;justify-content:center;font:800 2.2cqw 'Upheaval',system-ui;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none}.cg-out.ok{color:#8dff9a}.cg-out.bad{color:#ff9a9a}
+
+/* CONFIGURAÇÕES — arte do usuário (assets/ui/settings.png, 1870×841) com abas e conteúdo vivos por cima */
+.cfwrap .ns-fill{background:rgba(0,0,0,.55)!important;filter:none!important}
+.cfwrap .ns-stage{width:1870px;height:841px}
+.cf-art{position:absolute;left:0;top:0;width:1870px;height:841px;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.cf-hs{position:absolute;background:transparent!important;border:0;padding:0;border-radius:18px;cursor:pointer}.cf-hs:hover{background:rgba(255,255,255,.12)!important}.cf-hs:active{background:rgba(255,255,255,.22)!important}
+.cf-nav.cfx{position:absolute;left:266px;top:180px;width:350px;height:526px;box-sizing:border-box;padding:6px 4px 0;background:#150627;border-radius:10px;gap:8px!important;transform:scale(1.3);transform-origin:0 0;width:269px;height:405px}
+.cf-nav.cfx .cf-tab{height:56px!important;font-size:21px;border-radius:9px}
+.cf-body.cfx{position:absolute;left:648px;top:178px;width:975px;height:458px;box-sizing:border-box;padding:14px 18px;background:#150627;border-radius:10px;transform:scale(1.15);transform-origin:0 0;width:848px;height:398px;overflow-y:auto;overflow-x:hidden;flex:none}
+.cf-body.cfx::-webkit-scrollbar{width:8px}.cf-body.cfx::-webkit-scrollbar-thumb{background:#6a3fd0;border-radius:4px}
+.cf-body.cfx .cf-rc>b{font-size:24px}.cf-body.cfx .cf-ico{font-size:32px}
+
+.cf-overlay{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.6)}.cf-overlay .ns-fill{display:none}.cf-overlay .ns-stage{z-index:1}

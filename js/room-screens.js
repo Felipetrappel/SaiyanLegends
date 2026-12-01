@@ -149,7 +149,7 @@ function stageScreen(p, loaded) {
   /* Um único botão ⚙ no topo; tudo o mais (som, controles, debug, encerrar, sair) fica dentro do menu dele */
   const gear = el('button', 'pbtn ghost gear', { type: 'button', textContent: '⚙', title: 'Menu', ariaLabel: 'Menu da partida' }), menu = el('div', 'gmenu'), list = el('div', 'gbtns'),
     who = el('div', 'ginfo'), closeMenu = () => menu.classList.remove('open'), item = (label, fn, ghost = true) => S.btn(label, e => { e.currentTarget.blur(); fn(e); }, ghost);
-  list.append(item('CONTROLES', () => { closeMenu(); scene.toggleEdit(); }), item('DEBUG (F3)', () => { closeMenu(); scene.toggleDebug(); }), item('LEAVE ROOM', () => { closeMenu(); leave(); }), item('FECHAR', closeMenu));
+  list.append(item('CONFIGURAÇÕES', () => { closeMenu(); if (window.SLSettings) SLSettings.overlay(p); }), item('CONTROLES', () => { closeMenu(); scene.toggleEdit(); }), item('DEBUG (F3)', () => { closeMenu(); scene.toggleDebug(); }), item('LEAVE ROOM', () => { closeMenu(); leave(); }), item('FECHAR', closeMenu));
   const plist = el('div', 'gplayers'), vrow = el('label', 'gvol'), vol = el('input', '', { type: 'range', min: 0, max: 100, step: 1 }), vval = el('em'), AU = window.SaiyanAudio;
   if (AU) { const sync = () => { vol.value = Math.round(AU.state.volume * 100); vval.textContent = AU.state.muted ? 'mudo' : vol.value + '%'; }; vol.addEventListener('input', () => { AU.setVolume(vol.value / 100); if (AU.state.muted && vol.value > 0) AU.setMuted(false); }); AU.on('change', sync); sync(); vrow.append(el('span', '', { textContent: 'Volume' }), vol, vval); }
   menu.append(el('div', 'ginfo', { textContent: 'MAP: ' + mapName(rooms.room.map) }), who, plist, vrow, list); p.append(menu); hud.append(gear);

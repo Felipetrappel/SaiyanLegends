@@ -6,15 +6,15 @@
 const M = SaiyanMenu, S = M.screens, A = window.SaiyanAudio;
 const el = (t, c = '', p = {}) => Object.assign(document.createElement(t), { className: c, ...p });
 const TABS = [['geral', 'GERAL', '⚙'], ['ctrl', 'CONTROLES', '🎮'], ['audio', 'ÁUDIO', '🔊'], ['video', 'VÍDEO', '🖥'], ['nuvem', 'NUVEM', '☁'], ['sobre', 'SOBRE', 'ℹ']];
-const STAGE = { w: 1280, h: 720 };
+const STAGE = { w: 1870, h: 841 };   // tamanho da arte assets/ui/settings.png
 
-S.register('options', { title: 'Configurações', sticky: true, noFocus: true, build(p) {
+function build(p, shut) {
   p.classList.add('shopwrap', 'nshop', 'cfgwrap');
   const fill = el('div', 'ns-fill'), stage = el('div', 'ns-stage'); p.append(fill, stage);
-  const title = el('div', 'cf-title'); title.append(el('span', '', { textContent: 'CONFIGURAÇÕES' }));
-  const close = el('button', 'ns-close cf-x', { type: 'button', textContent: '✕' }); close.setAttribute('aria-label', 'Fechar');
-  const panel = el('div', 'cf-panel'), nav = el('div', 'cf-nav'), body = el('div', 'cf-body'), foot = el('div', 'cf-foot'), toast = el('div', 'ns-toast');
-  const main = el('div', 'cf-main'); main.append(body, foot); panel.append(nav, main); stage.append(panel, title, close, toast);
+  const art = el('img', 'cf-art', { src: 'assets/ui/settings.png', alt: '', draggable: false }), nav = el('div', 'cf-nav cfx'), body = el('div', 'cf-body cfx'), toast = el('div', 'ns-toast');
+  const hs = (r, label) => { const b = el('button', 'cf-hs', { type: 'button' }); b.setAttribute('aria-label', label); b.style.cssText = `left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px`; return b; };
+  const close = hs([1495, 30, 135, 105], 'Fechar'), resetB = hs([655, 648, 435, 90], 'Restaurar'), okB = hs([1130, 648, 430, 90], 'Aplicar');
+  stage.append(art, nav, body, close, resetB, okB, toast);
   let tab = 'geral', tt = 0;
   const say = m => { toast.textContent = m; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 2200); };
 
@@ -101,14 +101,20 @@ S.register('options', { title: 'Configurações', sticky: true, noFocus: true, b
     nav.querySelectorAll('.cf-tab').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   }
   TABS.forEach(([id, label, ico]) => { const b = el('button', 'cf-tab', { type: 'button' }); b.dataset.t = id; b.append(el('i', '', { textContent: ico }), el('span', '', { textContent: label })); b.addEventListener('click', () => { tab = id; render(); }); nav.append(b); });
-  const reset = el('button', 'cf-btn alt', { type: 'button', textContent: '↻ RESTAURAR' }), ok = el('button', 'cf-btn', { type: 'button', textContent: '✓ APLICAR' });
-  reset.addEventListener('click', () => { if (A) { A.setVolume(.6); A.setMuted(false); } if (window.SaiyanSFX) { SaiyanSFX.setVolume(.8); SaiyanSFX.setEnabled(true); } SL.ControlType.set('arrows'); render(); say('Padrões restaurados.'); });
-  ok.addEventListener('click', () => S.close()); foot.append(reset, ok); close.addEventListener('click', () => S.close());
+  resetB.addEventListener('click', () => { if (A) { A.setVolume(.6); A.setMuted(false); } if (window.SaiyanSFX) { SaiyanSFX.setVolume(.8); SaiyanSFX.setEnabled(true); } SL.ControlType.set('arrows'); render(); say('Padrões restaurados.'); });
+  okB.addEventListener('click', () => shut()); close.addEventListener('click', () => shut());
 
   const onAudio = () => live.forEach(f => f()); if (A) A.on('change', onAudio);
   const fit = () => { const W = p.clientWidth, H = p.clientHeight; if (!W || !H) return; const k = Math.min(W / STAGE.w, H / STAGE.h); stage.style.transform = `translate(${(W - STAGE.w * k) / 2}px,${(H - STAGE.h * k) / 2}px) scale(${k})`; };
   const ro = new ResizeObserver(fit); ro.observe(p); fit(); render();
-  const key = e => { if (e.key === 'Escape') S.close(); }; addEventListener('keydown', key);
+  const key = e => { if (e.key === 'Escape') shut(); }; addEventListener('keydown', key);
   return () => { cleanups.forEach(f => { try { f(); } catch (_) {} }); ro.disconnect(); if (A) A.off('change', onAudio); removeEventListener('keydown', key); clearTimeout(tt); };
-} });
+}
+S.register('options', { title: 'Configurações', sticky: true, noFocus: true, build(p) { return build(p, () => S.close()); } });
+/* Durante a partida: abre as mesmas configurações por cima da luta (sem sair dela). Devolve a função que fecha. */
+window.SLSettings = { overlay(host) {
+  const o = el('div', 'cf-overlay'); host.append(o); let stop = null, gone = false;
+  const shut = () => { if (gone) return; gone = true; try { stop && stop(); } catch (_) {} o.remove(); };
+  stop = build(o, shut); return shut;
+} };
 })();
