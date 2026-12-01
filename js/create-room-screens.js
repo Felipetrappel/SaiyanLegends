@@ -12,7 +12,7 @@ const { MODES, MAPS, LIMITS } = SL, ART = { w: 1672, h: 941, src: 'assets/ui/roo
 const el = (t, c = '', p = {}) => Object.assign(document.createElement(t), { className: c, ...p });
 const MODE_ORDER = ['pvp', 'bots', '2v2', 'custom'];
 /* Mapas disponíveis na interface = só os que têm arte e colisão no projeto (SL.MAP_DATA). Textos/prévia por mapa: */
-const MAP_INFO = { swamp: { name: 'PÂNTANO', desc: 'Pântano roxo ao luar, com ruínas, cachoeiras e um dragão de pedra.', img: 'assets/maps/swamp.png', pos: '50% 50%' } };
+const MAP_INFO = { swamp: { name: 'PÂNTANO', desc: 'Pântano roxo ao luar, com ruínas, cachoeiras e um dragão de pedra.', img: 'assets/maps/swamp.png', pos: '50% 50%' }, xmas: { name: 'VILA NATALINA', desc: 'Vila de Natal nevada com pinheiros iluminados, ponte, cachoeira e a oficina do Papai Noel.', img: 'assets/maps/xmas.png', pos: '50% 50%' } };
 const maps = () => MAPS.filter(m => SL.MAP_DATA && SL.MAP_DATA[m.id] && MAP_INFO[m.id]);
 
 /* Rascunho da sala em criação (vale só durante o fluxo; ao abrir CREATE ROOM do menu ele recomeça) */

@@ -9,7 +9,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { saveApi } from './save.js';
 import { handleAuth, authCheck } from './auth.js';
 
-const GRACE_MS = 20000, MAPS = ['swamp'], MAX_PLAYERS = 8, MIN_TO_START = 1;
+const GRACE_MS = 20000, MAPS = ['swamp', 'xmas'], MAX_PLAYERS = 8, MIN_TO_START = 1;
 const MODES = { pvp: { min: 2, max: 8, start: 2 }, bots: { min: 2, max: 8, start: 2, bots: true }, '2v2': { min: 4, max: 4, start: 4, teams: true }, custom: { min: 2, max: 8, start: 1 } };
 const enc = new TextEncoder();
 const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');

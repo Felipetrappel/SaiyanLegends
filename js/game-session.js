@@ -5,7 +5,8 @@ const { Emitter, RoomState } = SL;
 
 /* Dados dos mapas. Arte e máscara têm a MESMA resolução e coordenadas 1:1; a máscara nunca é exibida. */
 const MAP_DATA = {
-  swamp: { art: 'assets/maps/swamp.png', mask: 'assets/maps/swamp_collision.png', w: 1672, h: 941, spawn: { x: 800, y: 300, y0: 300 } }   // chão de pedra na parte de baixo
+  swamp: { art: 'assets/maps/swamp.png', mask: 'assets/maps/swamp_collision.png', w: 1672, h: 941, spawn: { x: 800, y: 300, y0: 300 } },   // chão de pedra na parte de baixo
+  xmas: { art: 'assets/maps/xmas.png', mask: 'assets/maps/xmas_collision.png', w: 2172, h: 724, spawn: { x: 480, y: 300, y0: 300 } }   // vila natalina: degraus à esquerda, ponte, plataformas flutuantes, oficina do Papai Noel à direita
 };
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Falha ao carregar a imagem do mapa.')); i.src = src; });
 
