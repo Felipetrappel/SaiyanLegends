@@ -141,6 +141,7 @@ class GameScene {
     if (!un) sp.classList.add('off');
     acts.append(md, sp, power, bt, pk, atk);
     root.append(move, acts);   // 2 linhas × 3 colunas
+    this.kills = 0; { const kb = document.createElement('div'); kb.className = 'kills'; kb.innerHTML = '<span>☠ KILLS</span><b>0</b>'; root.append(kb); this.killEl = kb.querySelector('b'); }
     const bars = document.createElement('div'); bars.className = 'bars';
     const P = SL.Profile;   // HUD com a moldura de arte (assets/ui/hud-frame.png): retrato no círculo, nome, barras de HP (vermelha), EN (azul) e XP do nível (dourada)
     bars.innerHTML = '<img class="gh-art" src="assets/ui/hud-frame.png" alt="" draggable="false"><canvas class="gh-pt" width="148" height="148"></canvas><div class="gh-nm"></div>' +
@@ -171,7 +172,7 @@ class GameScene {
     for (const f of this.fighters) {   // recompensa: derrotar um oponente (bot ou jogador) que você acertou por último rende XP e moedas de ouro
       if (f === this.me || f.dummy) continue;
       if (!f.dead) f._paid = false;
-      else if (!f._paid && f.lastBy === this.me && performance.now() - f.lastByT < 10000 && SL.Profile) { f._paid = true; const vx = window.SLVip ? SLVip.xpMul() : 1, vg = window.SLVip ? SLVip.goldMul() : 1, xpG = Math.round(25 * vx), goG = Math.round(10 * vg); SL.Profile.addXp(xpG); SL.Profile.addCoins('gold', goG); w.fx.push({ x: this.me.body.x, y: this.me.body.y - 70, txt: '+' + xpG + ' XP  +' + goG + ' ouro' + (vx > 1 ? '  (VIP)' : ''), t: 0 }); const md = SL.Profile.progress('kill', 1); if (md) w.fx.push({ x: this.me.body.x, y: this.me.body.y - 92, txt: 'MISSÃO: +' + md.gems + ' diamantes', t: 0 }); }
+      else if (!f._paid && f.lastBy === this.me && performance.now() - f.lastByT < 10000 && SL.Profile) { f._paid = true; this.kills = (this.kills || 0) + 1; if (this.killEl) { this.killEl.textContent = this.kills; this.killEl.parentElement.classList.remove('pop'); void this.killEl.offsetWidth; this.killEl.parentElement.classList.add('pop'); } const vx = window.SLVip ? SLVip.xpMul() : 1, vg = window.SLVip ? SLVip.goldMul() : 1, xpG = Math.round(25 * vx), goG = Math.round(10 * vg); SL.Profile.addXp(xpG); SL.Profile.addCoins('gold', goG); w.fx.push({ x: this.me.body.x, y: this.me.body.y - 70, txt: '+' + xpG + ' XP  +' + goG + ' ouro' + (vx > 1 ? '  (VIP)' : ''), t: 0 }); const md = SL.Profile.progress('kill', 1); if (md) w.fx.push({ x: this.me.body.x, y: this.me.body.y - 92, txt: 'MISSÃO: +' + md.gems + ' diamantes', t: 0 }); }
     }
     if (this.me.body.flying && !this.me.dead && SL.Profile) { this.flyT = (this.flyT || 0) + dt; if (this.flyT >= 1) { this.flyT -= 1; const md = SL.Profile.progress('fly', 1); if (md) w.fx.push({ x: this.me.body.x, y: this.me.body.y - 92, txt: 'MISSÃO: +' + md.gems + ' diamantes', t: 0 }); } }   // missão: voar
     w.fx.forEach(x => { x.t += dt; }); w.fx = w.fx.filter(x => x.t < .8);
