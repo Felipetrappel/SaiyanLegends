@@ -1,11 +1,8 @@
 /* Personagens jogáveis + perfil do jogador (selecionado / desbloqueados). Todos começam bloqueados (compra com ouro). Para um novo personagem: registre-o em Characters.all (com defaultUnlocked e price). */
 (() => {
 'use strict';
-const FZ = SL.FELIPEDZN, SM = SL.SAMULORD, pending = {};
+const SM = SL.SAMULORD, pending = {};
 const all = {};
-/* FelipeDzn: ESPADA = habilidade única (def.dash); HADOU 99 = poder grande (def.big). Atributos 0–10 (k = Ki). */
-if (FZ) all.felipedzn = { ...FZ, price: 1200, defaultUnlocked: false, unique: { name: 'ESPADA', icon: 'sword' }, ringColor: '#ff4fa8', auraColor: '#ff4fd8', bigPal: 'pink',
-   img: Object.assign(new Image(), { src: FZ.sheet }) };
 /* SAMULORD: ULTIMATE = habilidade única; fundo escuro/dourado; aura já desenhada no sheet (bakedAura). */
 if (SM) all.samulord = { ...SM, price: 1500, defaultUnlocked: false, unique: { name: 'ULTIMATE', icon: 'shock' }, ringColor: '#ffd23a', auraColor: '#ffd23a', bigPal: 'ice', bakedAura: true,
    img: Object.assign(new Image(), { src: SM.sheet }) };
