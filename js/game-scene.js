@@ -144,7 +144,7 @@ class GameScene {
     this.kills = 0; { const kb = document.createElement('div'); kb.className = 'kills'; kb.innerHTML = '<span>☠ KILLS</span><b>0</b>'; root.append(kb); this.killEl = kb.querySelector('b'); }
     const bars = document.createElement('div'); bars.className = 'bars';
     const P = SL.Profile;   // HUD com a moldura de arte (assets/ui/hud-frame.png): retrato no círculo, nome, barras de HP (vermelha), EN (azul) e XP do nível (dourada)
-    bars.innerHTML = '<img class="gh-art" src="assets/ui/hud-frame.png" alt="" draggable="false"><canvas class="gh-pt" width="148" height="148"></canvas><div class="gh-nm"></div>' +
+    bars.innerHTML = '<img class="gh-art" src="assets/ui/hud-frame2.png" alt="" draggable="false"><canvas class="gh-pt" width="148" height="148"></canvas><div class="gh-nm"></div>' +
       '<div class="gh-bar gh-hp"><i></i></div><div class="gh-bar gh-en"><i></i></div><div class="gh-bar gh-xp"><i></i></div>';
     { const nmEl = bars.querySelector('.gh-nm'); nmEl.textContent = ''; const tc = window.SLTags && SLTags.chip(this.me.player.tag); if (tc) nmEl.append(tc); const vc = window.SLVip && SLVip.mine(), vch = vc && SLTags.vipChip(vc); if (vch) nmEl.append(vch); const nn = document.createElement('span'); nn.textContent = (this.me.player.name || '') + ' · Nv.' + P.level; if (vc) nn.style.color = vc; nmEl.append(nn); }
     bars.querySelector('.gh-xp i').style.width = (100 - P.levelProgress * 100) + '%';
