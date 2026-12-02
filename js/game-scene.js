@@ -203,6 +203,7 @@ class GameScene {
     const cx = Math.floor(Math.min(Math.max(b.x - vw / 2 + ox, 0), Math.max(0, dw - vw))), cy = Math.floor(Math.min(Math.max(b.y - b.h / 2 - vh / 2 + oy, 0), Math.max(0, dh - vh)));
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(m.art, cx, cy, vw, vh, 0, 0, W, H);
+    if (window.SLMapFX) SLMapFX.back(ctx, W, H, m.mapId, cx * s);
     if (this.debug) for (const c of [1, 2, 3]) if (this.layers[c]) ctx.drawImage(this.layer(c), cx, cy, vw, vh, 0, 0, W, H);
     ctx.save(); ctx.scale(s, s); ctx.translate(-cx, -cy); ctx.imageSmoothingEnabled = false;
     for (const f of this.fighters) f.draw(ctx, f.def.img);                     // cada personagem usa o PRÓPRIO sprite sheet
@@ -223,6 +224,7 @@ class GameScene {
       ctx.strokeStyle = '#ff8a00'; for (const p of w.projectiles) if (p.dbg) ctx.strokeRect(p.dbg.l, p.dbg.t, p.dbg.r - p.dbg.l, p.dbg.b - p.dbg.t); // hitbox do poder
     }
     ctx.restore();
+    if (window.SLMapFX) SLMapFX.front(ctx, W, H, m.mapId);
     if (window.SLWind) SLWind.draw(ctx, W, H);
     if (this.debug) {
       const k = this.dpr, under = this.mask.at(Math.floor(b.x), Math.floor(b.y)), h = b.hit;
