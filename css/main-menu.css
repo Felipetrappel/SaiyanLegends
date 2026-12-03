@@ -758,3 +758,26 @@ html:not([lang=en]) .cf-en{display:none}
 .cf-rc .cf-btn{min-width:0;width:auto;height:44px;font-size:17px;padding:0 24px;margin-top:6px;clip-path:none;border-radius:8px}
 .cf-body .cf-rc button.cf-btn{min-width:0!important;width:auto!important;height:46px!important;min-height:46px!important;font-size:18px!important;padding:0 26px!important;margin-top:8px;clip-path:none!important;border-radius:8px;display:inline-block;flex:none}
 .cf-body .cf-kc{flex:none}
+
+/* COMUNIDADE (aba Sobre / tela Redes) */
+.cm{display:grid;gap:14px;width:100%}
+.cm-sec{border-top:1px solid #4a2c8a;padding-top:10px}
+.cm-h{margin:0 0 8px;font:inherit;font-size:20px;letter-spacing:1px;color:#ffe27a;text-shadow:0 2px 0 #000}
+.cm-card,.cm-soc{display:flex;align-items:center;gap:14px;padding:10px;border-radius:12px;background:linear-gradient(#2a1257,#1a0a38);border:2px solid #6a3fd0;box-shadow:0 3px 0 #0008}
+.cm-card.big{border-color:#ff4a5e;background:linear-gradient(#3a0f2a,#1d0a22)}
+.cm-logo{width:84px;height:84px;border-radius:10px;object-fit:cover;flex:none;border:2px solid #ffe27a}
+.cm-card.big .cm-logo{width:120px;height:120px}
+.cm-t{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1;align-items:flex-start}
+.cm-t b{font-size:19px;color:#fff;overflow-wrap:anywhere}.cm-t small{font-size:14px;color:#c9b8f5}
+.cm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.cm-soc{margin-bottom:8px}.cm-soc .cm-btn{margin-left:auto;flex:none}
+.cm-ico{width:56px;height:56px;border-radius:12px;border:2px solid #fff3;background:#0f0720;padding:10px;flex:none;color:#fff;cursor:pointer}
+.cm-ico.discord{background:#5865f2}.cm-ico svg{width:100%;height:100%;display:block}
+.cm-btn{font:inherit;font-size:15px;font-weight:900;letter-spacing:.5px;padding:9px 16px;border-radius:8px;border:2px solid #fff1a8;color:#2a1000;background:linear-gradient(#ffd75a,#e29a10);cursor:pointer;transition:filter .15s,transform .1s}
+.cm-btn.dc{background:linear-gradient(#7d89ff,#4350d8);color:#fff;border-color:#c9ceff;text-shadow:0 1px 0 #000}
+.cm-btn.instagram{background:linear-gradient(45deg,#fd5949,#d6249f,#285aeb);color:#fff;border-color:#ffd0ee}
+.cm-btn.tiktok{background:linear-gradient(#222,#000);color:#fff;border-color:#25f4ee}
+.cm-btn:hover{filter:brightness(1.12)}.cm-btn:active{transform:scale(.97)}
+@media (max-width:640px){.cm-card.big{flex-direction:column;text-align:center}.cm-card.big .cm-t{align-items:center}.cm-grid{grid-template-columns:1fr}}
+.cf-body .cm-h{font-size:25px}.cf-body .cm-t b{font-size:24px}.cf-body .cm-t small{font-size:17px}.cf-body .cm-btn{font-size:18px;padding:11px 20px}
+.cf-body .cm-logo{width:104px;height:104px}.cf-body .cm-card.big .cm-logo{width:140px;height:140px}.cf-body .cm-ico{width:68px;height:68px}

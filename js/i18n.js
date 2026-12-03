@@ -7,6 +7,15 @@
 (() => {
 'use strict';
 const EN = {
+  "sobre o jogo": "About the game",
+  "saiyan legends online — jogo de luta 2d em pixel art. salas online, modo contra bots e treino.": "SAIYAN LEGENDS ONLINE — 2D pixel-art fighting game. Online rooms, bot mode and training.",
+  "discord oficial da comunidade": "OFFICIAL COMMUNITY DISCORD",
+  "servidor oficial": "Official server",
+  "entrar no discord": "JOIN DISCORD",
+  "redes sociais": "SOCIAL MEDIA",
+  "abrir": "OPEN",
+  "comunidades parceiras": "PARTNER COMMUNITIES",
+  "comunidade parceira": "Partner community",
   "mostrar teclas no hud": "Show keys on HUD",
   "teclado e mouse": "KEYBOARD & MOUSE",
   "restaurar teclas": "RESET KEYS",

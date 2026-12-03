@@ -8,7 +8,7 @@
 'use strict';
 const M = SaiyanMenu, P = SL.Profile, C = SL.Characters, S = M.screens;
 const ART = { w: 1870, h: 841, src: 'assets/ui/menu-v2.jpg' };
-const SOCIAL = { discord: 'https://discord.gg/zpKjkbSCJ2', youtube: 'https://youtube.com/@felipedzn1?si=ACav6t_FE5HhAh7z' };
+const SOCIAL = { discord: 'https://discord.gg/7dU8DCz8Dw', youtube: 'https://youtube.com/@felipedzn1?si=ACav6t_FE5HhAh7z' };
 const el = (t, c = '', p = {}) => Object.assign(document.createElement(t), { className: c, ...p });
 const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
