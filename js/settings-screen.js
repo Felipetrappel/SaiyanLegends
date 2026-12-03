@@ -50,7 +50,21 @@ function build(p, shut) {
       const cur = () => SL.ControlType.get(), card = (id, name, desc, ico) => { const b = el('button', 'cf-card', { type: 'button' }); b.dataset.id = id; b.append(el('i', '', { textContent: ico }), el('b', '', { textContent: name }), el('span', '', { textContent: desc })); b.addEventListener('click', () => { SL.ControlType.set(id); paint(); say('Controle: ' + name + ' (vale na próxima partida)'); }); return b; };
       const cards = el('div', 'cf-cards'), a = card('arrows', 'SETAS', 'Botões ← → na tela (padrão).', '◀▶'), j = card('joystick', 'JOYSTICK', 'Arraste a esfera: anda, voa e defende.', '🕹');
       const paint = () => [a, j].forEach(c => c.classList.toggle('on', c.dataset.id === cur())); cards.append(a, j); paint();
-      body.append(row('🎮', 'TIPO DE CONTROLE', cards), note('Dentro da partida, o botão CONTROLES muda o tamanho, a posição e a transparência de cada botão. Teclado: setas/WASD mexem, ↑ ou espaço sobe (segure), J/Z soca, M carrega Ki.'));
+      const kb = SL.Keybinds, hints = check('Mostrar teclas no HUD', () => kb.hintsOn(), v => kb.setHints(v));
+      const tbl = el('div', 'cf-keys'), msg = el('p', 'cf-note cf-kmsg'); let wait = null;
+      const stop = () => { if (wait) { wait.chip.classList.remove('wait'); window.removeEventListener('keydown', wait.kd, true); window.removeEventListener('mousedown', wait.md, true); wait = null; } };
+      const paintKeys = () => { tbl.innerHTML = ''; kb.ACTIONS.forEach(a => { const r = el('div', 'cf-kr'); r.append(el('span', 'cf-kn', { textContent: a.name })); kb.slots(a.id).forEach((c, i) => {
+        const chip = el('button', 'cf-kc' + (c ? '' : ' empty'), { type: 'button', textContent: c ? kb.label(c) : '+' }); chip.title = 'Clique e aperte a nova tecla (Esc cancela, Backspace apaga)';
+        chip.addEventListener('click', () => { stop(); chip.classList.add('wait'); chip.textContent = '...'; msg.textContent = '';
+          const done = code => { stop(); if (code === 'Escape') { paintKeys(); return; } if (code === 'Backspace' || code === 'Delete') kb.clear(a.id, i); else if (kb.isReserved(code)) msg.textContent = 'Essa tecla é reservada pelo jogo.'; else { const st = kb.set(a.id, i, code); if (st) msg.textContent = 'A tecla ' + kb.label(code) + ' foi tirada de "' + st.name + '".'; } paintKeys(); };
+          const kd = e => { e.preventDefault(); e.stopPropagation(); if (e.repeat || /^(Shift|Control|Alt|Meta)/.test(e.code) && false) return; done(e.code); }, md = e => { if (e.target === chip) return; if (e.target.closest && e.target.closest('.cf-kc')) return; e.preventDefault(); e.stopPropagation(); done('Mouse' + e.button); };
+          wait = { chip, kd, md }; window.addEventListener('keydown', kd, true); setTimeout(() => wait && window.addEventListener('mousedown', md, true), 0); });
+        r.append(chip); }); tbl.append(r); }); };
+      paintKeys(); live.push(() => { hints.repaint(); });
+      const rst = el('button', 'cf-btn', { type: 'button', textContent: 'RESTAURAR TECLAS' }); rst.addEventListener('click', () => { stop(); kb.reset(); msg.textContent = ''; paintKeys(); });
+      body.append(row('🎮', 'TIPO DE CONTROLE', cards), row('⌨️', 'TECLADO E MOUSE', el('div', 'cf-checks'), note('Para quem joga no PC ou no celular com teclado e mouse. Clique numa caixa e aperte a tecla (ou um botão do mouse) que quiser. Cada ação aceita até 3 teclas.'), tbl, msg, rst));
+      body.querySelector('.cf-checks').append(hints);
+      body.append(note('Dentro da partida, o botão CONTROLES muda o tamanho, a posição e a transparência de cada botão. Esc, Enter, Tab, G, F3 e ` são reservadas.'));
     },
     audio() {
       const vol = slider(() => (A ? A.state.volume : 0), v => { if (!A) return; A.setVolume(v); if (A.state.muted && v > 0) A.setMuted(false); });

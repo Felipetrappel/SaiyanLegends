@@ -7,6 +7,23 @@
 (() => {
 'use strict';
 const EN = {
+  "mostrar teclas no hud": "Show keys on HUD",
+  "teclado e mouse": "KEYBOARD & MOUSE",
+  "restaurar teclas": "RESET KEYS",
+  "mover para a esquerda": "Move left",
+  "mover para a direita": "Move right",
+  "subir / voar (segure)": "Rise / fly (hold)",
+  "descer / defender": "Descend / guard",
+  "soco": "Punch",
+  "poder pequeno": "Small power",
+  "poder grande": "Big power",
+  "habilidade única": "Unique skill",
+  "carregar ki (segure)": "Charge Ki (hold)",
+  "alternar voo": "Toggle flight",
+  "para quem joga no pc ou no celular com teclado e mouse. clique numa caixa e aperte a tecla (ou um botão do mouse) que quiser. cada ação aceita até 3 teclas.": "For PC players, or phone players using keyboard and mouse. Click a box and press the key (or mouse button) you want. Each action takes up to 3 keys.",
+  "dentro da partida, o botão controles muda o tamanho, a posição e a transparência de cada botão. esc, enter, tab, g, f3 e ` são reservadas.": "In a match, the CONTROLS button changes the size, position and opacity of each button. Esc, Enter, Tab, G, F3 and ` are reserved.",
+  "essa tecla é reservada pelo jogo.": "That key is reserved by the game.",
+  "clique e aperte a nova tecla (esc cancela, backspace apaga)": "Click and press the new key (Esc cancels, Backspace clears)",
 'chão':'ground','sem colisão':'no collision','código de backup':'backup code','sem conexão.':'No connection.','sem conexão com o servidor.':'No connection to the server.','nenhum progresso encontrado com esse código.':'No progress found for that code.',
 'áudio':'Audio','vídeo':'Video','fechar':'Close','música de fundo':'Background music','por enquanto o jogo só existe em português.':'The game is also available in Portuguese.','volume da música':'Music volume',
 'soco, poder pequeno, grande e único.':'Punch, small, big and unique power.','exibição':'Display','a imagem sempre se ajusta à tela do aparelho, sem cortar nem desfocar. não há opções de qualidade gráfica.':'The image always fits your screen, without cropping or blurring. There are no graphics quality options.',

@@ -41,6 +41,10 @@ class GameScene {
     this.K = new Set(); this.pad = {}; this.pend = {}; this.ui = null;
     this.onKey = e => this.key(e, true); this.onKeyUp = e => this.key(e, false);
     this.clearKeys = () => { this.K.clear(); this.pend = {}; };   // janela perdeu o foco / campo de texto ganhou foco: solta todas as teclas (evita tecla "presa")
+    this.onMouse = d => e => { if (d && e.target.closest && e.target.closest('button,input,select,textarea,a,.cbtn,.ctl,.cf-overlay,[role=button]')) return; const kb = SL.Keybinds, code = 'Mouse' + e.button; if (!kb || !kb.isBound(code)) { if (!d) this.K.delete(code); return; } if (d) e.preventDefault(); this.key({ code, target: e.target, repeat: false, preventDefault() {} }, d); };
+    this.onMD = this.onMouse(true); this.onMU = this.onMouse(false); this.onCM = e => { if (window.SL && SL.Keybinds && SL.Keybinds.isBound('Mouse2') && !(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); };
+    addEventListener('mousedown', this.onMD); addEventListener('mouseup', this.onMU); addEventListener('contextmenu', this.onCM);
+    this.onHints = () => this.refreshHints(); addEventListener('sl:keys', this.onHints);
     addEventListener('keydown', this.onKey); addEventListener('keyup', this.onKeyUp); addEventListener('blur', this.clearKeys); addEventListener('focusin', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) this.clearKeys(); });
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas); this.resize();
     window.SaiyanGameScene = this;
@@ -82,15 +86,15 @@ class GameScene {
   key(e, down) {
     if (!down) this.K.delete(e.code);   // soltar a tecla sempre vale, mesmo com o foco num campo de texto
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyJ', 'KeyZ', 'KeyK', 'KeyX', 'KeyE', 'KeyF', 'KeyB', 'KeyR', 'KeyQ', 'KeyC', 'KeyL', 'KeyM', 'F3', 'Backquote', 'KeyG'].includes(e.code)) e.preventDefault();
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyJ', 'KeyZ', 'KeyK', 'KeyX', 'KeyE', 'KeyF', 'KeyB', 'KeyR', 'KeyQ', 'KeyC', 'KeyL', 'KeyM', 'F3', 'Backquote', 'KeyG'].includes(e.code) || (SL.Keybinds && SL.Keybinds.isBound(e.code))) e.preventDefault();
     if (down && !e.repeat) {
       if (['F3', 'Backquote', 'KeyG'].includes(e.code)) this.toggleDebug();
       if (this.debug && /^Digit[123]$/.test(e.code)) this.layers[+e.code.slice(5)] ^= 1;
-      if (TAP_KEYS[e.code]) this.pend[TAP_KEYS[e.code]] = true;
+      { const kb = SL.Keybinds, ta = kb ? kb.tapAction(e.code) : TAP_KEYS[e.code]; if (ta) this.pend[ta === 'fly' ? 'fly' : ta] = true; }
     }
     down ? this.K.add(e.code) : this.K.delete(e.code);
   }
-  held(k) { return KEYS[k].some(c => this.K.has(c)); }
+  held(k) { const kb = SL.Keybinds; return (kb ? kb.codes(k) : KEYS[k]).some(c => this.K.has(c)); }
   input() { // teclado + botões na tela; ações de um toque (voar/poder) chegam como "pressed"
     const P = this.pad, N = this.pend, inp = { left: this.held('left') || P.left, right: this.held('right') || P.right, up: this.held('up') || P.jump || N.jump || !!P.sUp, down: this.held('down') || !!P.sDown, guard: !!P.guard, meditate: this.held('meditate') || !!P.meditate,
       pressed: { attack: this.held('attack') || P.attack || N.attack, fly: N.fly, power: N.power, big: N.big, special: N.special, barrage: N.barrage, sun: N.sun } };
@@ -128,6 +132,8 @@ class GameScene {
         if (o.dbl) { const t = performance.now(); if (t - (b._tap || -1e9) < 320) { this.pend[o.dbl] = true; b._tap = -1e9; } else b._tap = t; }   // toque duplo: liga/desliga o voo
         if (mode === 'hold') this.pad[key] = true; });   // o toque rápido também conta (dura menos que 1 quadro)
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => b.addEventListener(n, () => { b.classList.remove('on'); if (mode === 'hold') this.pad[key] = false; }));
+      const act = { l: 'left', r: 'right', sp: 'special', power: 'big', pk: 'power', md: 'meditate', bt: 'up', atk: 'attack' }[cls];
+      if (act) { b.dataset.act = act; b.append(Object.assign(document.createElement('em'), { className: 'kh' })); }
       b.addEventListener('contextmenu', e => e.preventDefault()); return b;
     };
     const root = document.createElement('div'), move = document.createElement('div'), acts = document.createElement('div'), un = this.me.unique;
@@ -151,7 +157,12 @@ class GameScene {
     { const c = SL.Characters.get(this.me.player.character), cv = bars.querySelector('.gh-pt'), x = cv.getContext('2d'), r = c.portrait, draw = () => { x.imageSmoothingEnabled = false; x.clearRect(0, 0, 148, 148); const k = Math.max(148 / r.w, 148 / r.h); x.drawImage(c.img, r.x, r.y, r.w, r.h, (148 - r.w * k) / 2, (148 - r.h * k) / 2, r.w * k, r.h * k); }; c.img.complete ? draw() : c.img.addEventListener('load', draw); }
     host.append(bars, root);
     if (this.initCustomize) this.initCustomize(root, host);   // controles personalizáveis (js/controls-editor.js)
+    this.hintRoot = root; this.refreshHints();
     this.ui = { hp: bars.querySelector('.gh-hp i'), en: bars.querySelector('.gh-en i'), power, pk, sp, md, bt, atk, guard: root.querySelector('.guard') };
+  }
+  refreshHints() {   // etiquetas das teclas nos botões do HUD (Configurações → Controles → "Mostrar teclas no HUD")
+    const r = this.hintRoot, kb = SL.Keybinds; if (!r || !kb) return; const on = kb.hintsOn(); r.classList.toggle('khs', on);
+    r.querySelectorAll('[data-act]').forEach(b => { const t = kb.hint(b.dataset.act), e = b.querySelector('.kh'); if (e) { e.textContent = t; e.hidden = !t; } });
   }
   resize() {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2); const r = this.cv.getBoundingClientRect();
@@ -234,7 +245,7 @@ class GameScene {
         .forEach((t, i) => { ctx.strokeText(t, 12 * k, (150 + i * 16) * k); ctx.fillText(t, 12 * k, (150 + i * 16) * k); });
     }
   }
-  destroy() { this.running = false; cancelAnimationFrame(this.raf); removeEventListener('keydown', this.onKey); removeEventListener('keyup', this.onKeyUp); removeEventListener('blur', this.clearKeys); this.ro.disconnect(); if (window.SaiyanGameScene === this) window.SaiyanGameScene = null; }
+  destroy() { this.running = false; cancelAnimationFrame(this.raf); removeEventListener('keydown', this.onKey); removeEventListener('mousedown', this.onMD); removeEventListener('mouseup', this.onMU); removeEventListener('contextmenu', this.onCM); removeEventListener('sl:keys', this.onHints); removeEventListener('keyup', this.onKeyUp); removeEventListener('blur', this.clearKeys); this.ro.disconnect(); if (window.SaiyanGameScene === this) window.SaiyanGameScene = null; }
 }
 SL.GameScene = GameScene;
 })();
