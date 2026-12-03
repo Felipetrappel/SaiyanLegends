@@ -51,11 +51,14 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   const onPortal = e => { const r = cv.getBoundingClientRect(), g = geo(), gy = g.oy + g.dh * .84, cx = (e.clientX - r.left) / r.width * g.W, cy = (e.clientY - r.top) / r.height * g.H; return PORTALS.find(P => { const { ph, pw } = pdim(P, g), sx = (PX(P) - g.cx) * g.s; return Math.abs(cx - sx) < pw * .45 && cy > gy - ph - 6 && cy < gy + 6; }); };
   const pt = e => { const P = onPortal(e); if (P) { if (!inPortal) { inPortal = true; err.textContent = 'Entrando na batalha...'; SLQuickBattle.go(P.map).then(() => { err.textContent = ''; }, e => { err.textContent = e.message || 'Não foi possível entrar na batalha.'; }).finally(() => { inPortal = false; }); } return; } };   // tocar no cenário NÃO move o personagem: só setas/WASD/joystick (e o toque no portal)
   cv.addEventListener('pointerdown', pt);
-  const kd = e => { if (e.target && e.target.tagName === 'INPUT') return; if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) { keys.add(e.code); e.preventDefault(); } else if (e.key === 'Escape') S.close(); }, ku = e => keys.delete(e.code);
+  const kd = e => { if (e.target && e.target.tagName === 'INPUT') return; if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'ArrowUp', 'KeyW', 'Space'].includes(e.code)) { keys.add(e.code); e.preventDefault(); } else if (e.key === 'Escape') S.close(); }, ku = e => keys.delete(e.code);
   addEventListener('keydown', kd); addEventListener('keyup', ku);
   function frame(now) {
     raf = requestAnimationFrame(frame); if (window.SLPerf) SLPerf.tick(now); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
-    const k = (keys.has('ArrowRight') || keys.has('KeyD') || fs.pad.right ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || fs.pad.left ? 1 : 0);
+    const up = fs.pad.sUp, jk = keys.has('ArrowUp') || keys.has('KeyW') || keys.has('Space') || up;   // empurrar o joystick para cima / ↑ / W / espaço = pular
+    if (jk && !jumpY && !jumpV) jumpV = 520;
+    const hp = up ? 0 : 1;   // joystick para cima: só pula (não desliza para o lado)
+    const k = (keys.has('ArrowRight') || keys.has('KeyD') || (hp && fs.pad.right) ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || (hp && fs.pad.left) ? 1 : 0);
     if (jumpV || jumpY) { jumpY = Math.max(0, jumpY + jumpV * dt); jumpV -= 1500 * dt; if (jumpY <= 0) { jumpY = 0; jumpV = 0; } }
     const SPD = 520;   // px do mundo por segundo
     if (k) { pos = Math.min(WW() - 60, Math.max(60, pos + k * SPD * dt)); tx = pos; face = k; moving = true; }
