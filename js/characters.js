@@ -4,7 +4,7 @@
 const SM = SL.SAMULORD, pending = {};
 const all = {};
 /* SAMULORD: ULTIMATE = habilidade única; fundo escuro/dourado; aura já desenhada no sheet (bakedAura). */
-if (SM) all.samulord = { ...SM, price: 1500, defaultUnlocked: false, unique: { name: 'ULTIMATE', icon: 'shock' }, ringColor: '#ffd23a', auraColor: '#ffd23a', bigPal: 'ice', bakedAura: true,
+if (SM) all.samulord = { ...SM, price: 1500, defaultUnlocked: false, unique: { name: 'BIG BANG', icon: 'shock' }, ringColor: '#ffd23a', auraColor: '#ffd23a', bigPal: 'ice', bakedAura: true,
    img: Object.assign(new Image(), { src: SM.sheet }) };
 const DEFAULT = Object.keys(all)[0];   // personagem padrão = o primeiro disponível
 const KEY = 'sl.profile';
