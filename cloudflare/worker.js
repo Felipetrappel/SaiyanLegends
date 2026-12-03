@@ -8,6 +8,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { saveApi } from './save.js';
 import { handleAuth, authCheck } from './auth.js';
+import * as adm from './admin.js';
 
 const GRACE_MS = 20000, MAPS = ['swamp', 'xmas'], MAX_PLAYERS = 8, MIN_TO_START = 1;
 const MODES = { pvp: { min: 2, max: 8, start: 2 }, bots: { min: 2, max: 8, start: 2, bots: true }, '2v2': { min: 4, max: 4, start: 4, teams: true }, custom: { min: 2, max: 8, start: 1 } };
@@ -68,6 +69,12 @@ async function findTarget(name) {
   const u = await ENV.DB.prepare('SELECT id, name FROM users WHERE name_lc = ?1').bind(lc).first();
   return u ? { online: null, name: u.name, uid: String(u.id) } : null;
 }
+async function admActor(s, m, soft) {   // quem está pedindo = a conta da sessão, conferida de novo no banco a cada pedido
+  if (!s.account || !ENV.DB) throw E('Entre na sua conta.');
+  const acc = await authCheck(ENV, m.auth).catch(() => null);
+  if (!acc || String(acc.id) !== String(s.account.id)) { if (soft) return { uid: '', name: '' }; throw E('Sessão expirada. Entre de novo.'); }
+  return { uid: String(acc.id), name: acc.name, codeTag: s.codeTag || '' };
+}
 const needGen = s => { if (!s.account || (s.tag !== 'DEV' && s.tag !== 'ADM') || !ENV.DB) throw E('Sem permissão.'); };
 let codeTablesOk = false;
 async function ensureCodeTables() { if (codeTablesOk) return; await ENV.DB.prepare('CREATE TABLE IF NOT EXISTS code_uses (uid TEXT NOT NULL, code TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (uid, code))').run(); await ENV.DB.prepare('CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, gold INTEGER NOT NULL DEFAULT 0, gems INTEGER NOT NULL DEFAULT 0, xp INTEGER NOT NULL DEFAULT 0, max_uses INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0, by_name TEXT, at INTEGER)').run(); codeTablesOk = true; }
@@ -82,12 +89,10 @@ async function adminCmd(s, text) {
   if (cmd === 'tag') {
     const want = /^(nenhuma|none|remover|-)$/i.test(a[1]) ? '' : a[1].toUpperCase();
     if (want && !TAGS.has(want)) return sysMsg(s, 'Tag inválida. Use DEV, ADM, GM, CM, YT ou nenhuma.');
-    const cur = tg.online ? tg.online.tag || '' : (tg.uid ? await loadTag({ id: tg.uid }) : '');
-    if ((RANK[want] || 0) >= rank && rank < 3) return sysMsg(s, 'Só um <DEV> pode dar a tag ' + want + '.');
-    if ((RANK[cur] || 0) >= rank && rank < 3 && tg.name !== s.name) return sysMsg(s, 'Você não pode mudar a tag de ' + tg.name + '.');
-    if (!tg.uid && !tg.online) return sysMsg(s, 'Jogador não encontrado.');
-    if (tg.uid) await saveTag(tg.uid, want);
-    if (tg.online) setTagLive(tg.online, want);
+    if (!tg.uid || !s.account || !ENV.DB) return sysMsg(s, 'Entre na sua conta para mudar cargos.');
+    try { await adm.setRole(ENV.DB, { uid: String(s.account.id), name: s.name, codeTag: s.codeTag || '' }, tg.uid, want, { targetCodeTag: tg.online ? tg.online.codeTag : '' }); }
+    catch (e) { return sysMsg(s, e.user ? e.message : 'Erro ao mudar o cargo.'); }
+    if (tg.online) { tg.online.codeTag = ''; setTagLive(tg.online, want); }
     console.log('[admin]', s.name, s.tag, 'tag', tg.name, want || '-'); return sysMsg(s, want ? 'Tag <' + want + '> dada a ' + tg.name + '.' : 'Tag removida de ' + tg.name + '.');
   }
   const raw = a[1], rel = /^[+-]/.test(raw), n = Math.trunc(Number(raw)); if (!Number.isFinite(n) || Math.abs(n) > CAP) return sysMsg(s, 'Quantidade inválida.');
@@ -105,6 +110,7 @@ async function adminCmd(s, text) {
     await ENV.DB.prepare('UPDATE players SET progress = ?2, rev = rev + 1, updated = ?3 WHERE id = ?1').bind(id, JSON.stringify(p), Date.now()).run();
   }
   console.log('[admin]', s.name, s.tag, cmd, tg.name, raw);
+  if (s.account && ENV.DB && tg.uid) adm.logAction(ENV.DB, 'reward_granted', { uid: String(s.account.id), name: s.name }, { uid: tg.uid, name: tg.name }, { kind: cmd === 'moedas' ? 'gold' : cmd === 'diamantes' ? 'gems' : 'level', amount: raw, via: 'chat' }).catch(() => {});
   const lbl = cmd === 'moedas' ? 'moedas' : cmd === 'diamantes' ? 'diamantes' : 'nível';
   return sysMsg(s, 'OK: ' + lbl + ' ' + raw + ' → ' + tg.name + (tg.online ? '' : ' (offline)') + '.');
 }
@@ -188,7 +194,7 @@ const OPS = {
   staff(s, m) {
     const code = String(m.code || '').slice(0, 80), tag = code ? staffTag(code) : '';
     if (code && !tag) throw E('Código inválido.');
-    s.tag = tag || s.dbTag || ''; const h = hub.get(s.pid); if (h) { h.tag = tag; hubSend(s.pid, { push: 'hub', t: 'join', p: h }); }
+    s.codeTag = tag || ''; s.tag = tag || s.dbTag || ''; const h = hub.get(s.pid); if (h) { h.tag = tag; hubSend(s.pid, { push: 'hub', t: 'join', p: h }); }
     const r = s.roomId && rooms.get(s.roomId); if (r) pushRoom(r);
     return { tag };
   },
@@ -209,32 +215,29 @@ const OPS = {
     s.vipColor = c.toLowerCase(); await vipInit();
     await ENV.DB.prepare('UPDATE acct_vip SET color = ?2 WHERE uid = ?1').bind(String(s.account.id), s.vipColor).run(); vipLive(s); return vipPub(s);
   },
-  async codeGen(s, m) {
-    needGen(s); await ensureCodeTables();
-    const n = k => Math.max(0, Math.min(CAP, Math.floor(Number(m[k]) || 0))), gold = n('gold'), gems = n('gems'), xp = n('xp');
-    if (!gold && !gems && !xp) throw E('Defina ao menos uma recompensa (moedas, diamantes ou XP).');
-    const max = Math.max(0, Math.min(1000000, Math.floor(Number(m.maxUses) || 0)));
-    let code = String(m.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
-    if (!code) { const b = crypto.getRandomValues(new Uint8Array(8)); code = [...b].map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join(''); }
-    if (code.length < 3) throw E('O código precisa ter pelo menos 3 caracteres.');
-    if (CODES[code]) throw E('Esse código já existe.');
-    const r = await ENV.DB.prepare('INSERT OR IGNORE INTO codes (code, gold, gems, xp, max_uses, used, by_name, at) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?7)').bind(code, gold, gems, xp, max, s.name, Date.now()).run();
-    if (!(r.meta && r.meta.changes)) throw E('Esse código já existe.');
-    return { code, gold, gems, xp, maxUses: max };
+  /* PAINEL ADMINISTRATIVO — cada pedido revalida a sessão (token da conta) e lê o cargo ATUAL no banco (cloudflare/admin.js). */
+  async admWho(s, m) { const a = await admActor(s, m, true); try { return { role: await adm.actorRole(ENV.DB, a) }; } catch (_) { return { role: '' }; } },
+  async admSearch(s, m) { return adm.searchPlayers(ENV.DB, await admActor(s, m), m.q); },
+  async admRole(s, m) {
+    const a = await admActor(s, m), tg = [...sessions.values()].find(t => t.account && String(t.account.id) === String(m.uid));
+    const r = await adm.setRole(ENV.DB, a, m.uid, m.role, { targetCodeTag: tg ? tg.codeTag : '' });
+    if (tg) { tg.codeTag = ''; setTagLive(tg, r.to); }
+    return r;
   },
-  async codeList(s) {
-    needGen(s); await ensureCodeTables();
-    const r = await ENV.DB.prepare('SELECT code, gold, gems, xp, max_uses, used, by_name FROM codes ORDER BY at DESC LIMIT 40').all();
-    return { codes: (r.results || []).map(c => ({ code: c.code, gold: c.gold, gems: c.gems, xp: c.xp, maxUses: c.max_uses, used: c.used, by: c.by_name })) };
-  },
-  async codeDel(s, m) {
-    needGen(s); await ensureCodeTables();
-    await ENV.DB.prepare('DELETE FROM codes WHERE code = ?1').bind(String(m.code || '').toUpperCase().slice(0, 32)).run(); return {};
-  },
+  async admCodeCreate(s, m) { return adm.createCode(ENV.DB, await admActor(s, m), m); },
+  async admCodeList(s, m) { return adm.listCodes(ENV.DB, await admActor(s, m)); },
+  async admCodeDelete(s, m) { return adm.deleteCode(ENV.DB, await admActor(s, m), m.code); },
+  async admLogs(s, m) { return adm.listLogs(ENV.DB, await admActor(s, m), m); },
   async redeem(s, m) {
     if (!s.account || !ENV.DB) throw E('Entre na sua conta para resgatar códigos.');
     const code = String(m.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32); if (!code) throw E('Digite um código.');
     const now = Date.now(); if ((s.rdT || 0) > now - 1500) throw E('Aguarde um instante.'); s.rdT = now;
+    const ar = await adm.redeemCode(ENV.DB, { uid: String(s.account.id), name: s.name }, code, m.rid);   // códigos do painel (atômico)
+    if (ar) {
+      const rw = ar.reward;
+      if (!ar.replay) { if (rw.vipDays) { s.vipUntil = ar.vipUntil; vipLive(s); } sendTo(s.pid, { push: 'grant', gold: rw.gold, gems: rw.gems, xp: rw.xp, rev: ar.rev, src: 'Código' }); }
+      return { reward: { gold: rw.gold, gems: rw.gems, xp: rw.xp, vipDays: rw.vipDays }, replay: ar.replay };
+    }
     await ensureCodeTables();
     const row = await ENV.DB.prepare('SELECT gold, gems, xp, max_uses, used FROM codes WHERE code = ?1').bind(code).first();
     const def = row ? { gold: row.gold, gems: row.gems, xp: row.xp } : CODES[code]; if (!def || (def.until && now > Date.parse(def.until))) throw E('Código inválido ou expirado.');
@@ -245,6 +248,7 @@ const OPS = {
       if (!(up.meta && up.meta.changes)) { await ENV.DB.prepare('DELETE FROM code_uses WHERE uid = ?1 AND code = ?2').bind(String(s.account.id), code).run(); throw E('Este código atingiu o limite de usos.'); } }
     const g = { gold: Math.max(0, Math.min(CAP, def.gold | 0)), gems: Math.max(0, Math.min(CAP, def.gems | 0)), xp: Math.max(0, Math.min(CAP, def.xp | 0)) };
     sendTo(s.pid, { push: 'grant', gold: g.gold, gems: g.gems, xp: g.xp, src: 'Código' });
+    adm.logAction(ENV.DB, 'code_redeemed', { uid: String(s.account.id), name: s.name }, { uid: String(s.account.id), name: s.name }, { code, gold: g.gold, gems: g.gems, xp: g.xp, legacy: true }).catch(() => {});
     return { reward: g };
   },
   hubJoin(s, m) {
@@ -322,6 +326,7 @@ function hello(ws, m, conn, acc, dbTag, vp) {
     if (s.ws && s.ws !== ws && s.ws.open) { const old = s.ws; old.onclose = null; clients.delete(old); old.send(JSON.stringify({ push: 'replaced' })); old.close(4000); }   // mesma identidade em outra aba/conexão: a nova assume
     clearTimeout(s.timer); s.timer = null; s.ws = ws; conn.s = s;
     if (acc) { s.vipUntil = vp ? vp.until : 0; s.vipColor = (vp && vp.color) || ''; }
+    if (m.staff !== undefined) s.codeTag = staffTag(m.staff) || '';
     s.dbTag = dbTag || ''; if (m.staff !== undefined || dbTag) s.tag = (m.staff !== undefined ? staffTag(m.staff) : '') || s.dbTag || s.tag || '';
     const r = s.roomId && rooms.get(s.roomId);
     if (s.roomId && !r) s.roomId = null;

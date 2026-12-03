@@ -88,7 +88,8 @@ class RemoteRoomService extends Emitter {
   async loadProfile(key) { return this._req('loadProfile', { key }); }
   async saveProfile(key, progress, name) { return this._req('saveProfile', { key, progress, name }); }
   async setStaff(code) { const t = (await this._req('staff', { code })).tag || ''; this.myTag = t; return t; }
-  async redeem(code) { return this._req('redeem', { code }); }
+  async redeem(code) { const rid = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); return this._req('redeem', { code, rid }); }   // rid = identificador da solicitação (o servidor não entrega duas vezes a mesma)
+  async adm(op, d) { const A = window.SLAuth || (window.SL && SL.Auth); return this._req(op, { ...(d || {}), auth: A ? A.token() : '' }); }   // painel administrativo: cada pedido leva o token da conta
   async vipInfo() { const v = await this._req('vipInfo', {}); this.myVip = v; return v; }
   async vipBuy() { const v = await this._req('vipBuy', {}); this.myVip = v; return v; }
   async vipColor(color) { const v = await this._req('vipColor', { color }); this.myVip = v; return v; }
@@ -133,6 +134,7 @@ class AutoService extends Emitter {
   async loadProfile(key) { await this.ready; if (this.mode === 'online' && this.impl.loadProfile) return this.impl.loadProfile(key); throw new Error('Sem conexão com o servidor.'); }
   async saveProfile(key, p, n) { await this.ready; if (this.mode === 'online' && this.impl.saveProfile) return this.impl.saveProfile(key, p, n); throw new Error('Sem conexão com o servidor.'); }
   async setStaff(code) { await this.ready; if (this.mode === 'online' && this.impl.setStaff) return this.impl.setStaff(code); throw new Error('Só funciona online.'); }
+  async adm(op, d) { await this.ready; if (this.mode === 'online' && this.impl.adm) return this.impl.adm(op, d); throw new Error('Sem conexão com o servidor.'); }
   async codeGen(o) { await this.ready; if (this.mode === 'online' && this.impl.codeGen) return this.impl.codeGen(o); throw new Error('Sem conexão com o servidor.'); }
   async codeList() { await this.ready; if (this.mode === 'online' && this.impl.codeList) return this.impl.codeList(); throw new Error('Sem conexão com o servidor.'); }
   async codeDel(c) { await this.ready; if (this.mode === 'online' && this.impl.codeDel) return this.impl.codeDel(c); throw new Error('Sem conexão com o servidor.'); }

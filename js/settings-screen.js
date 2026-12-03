@@ -110,6 +110,7 @@ function build(p, shut) {
         w.append(i, b, c); setTimeout(() => body.append(row('🏷', 'EQUIPE', w, note('Só para a equipe do jogo. Mostra a sua tag ao lado do nome.'))), 0); }
       if (typeof M.exit === 'function') { const ex = el('button', 'cf-ck', { type: 'button' }); ex.append(el('span', '', { textContent: '⏻ Sair do jogo' })); ex.addEventListener('click', () => M.exit()); setTimeout(() => { const w = el('div', 'cf-checks one'); w.append(ex); body.append(row('⏻', 'SAIR', w)); }, 0); }
       body.append(row('ℹ', 'SOBRE O JOGO', note('SAIYAN LEGENDS ONLINE — jogo de luta 2D em pixel art. Salas online, modo contra bots e treino.')), (window.SL && SL.Community ? SL.Community.view() : el('div')));
+      (() => { const sv = window.SaiyanGame && SaiyanGame.service; if (!(window.SLAdminPanel && sv && sv.canGenCodes)) return; const b = el('button', 'cm-btn', { type: 'button', textContent: '🛡 PAINEL ADMINISTRATIVO' }); b.addEventListener('click', () => SLAdminPanel.open('roles')); body.append(row('🛡', 'ADMINISTRAÇÃO', b)); })();
     }
   };
 

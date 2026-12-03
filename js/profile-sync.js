@@ -75,6 +75,6 @@ setInterval(() => { if (A.user && ready && ls.get(DIRTY) === '1' && !inflight) p
 const logout0 = A.logout.bind(A);
 A.logout = async function () { try { clearTimeout(timer); if (ready && ls.get(DIRTY) === '1') await push(); } catch (_) {} if (ls.get(DIRTY) === '1') ls.set(BACKUP, JSON.stringify({ at: Date.now(), local: snapshot() })); ls.del(PKEY); ls.del(OWNER); ls.del(DIRTY); ls.del(REV); return logout0(); };
 
-SL.ProfileSync = { pull, push, get rev() { return rev; } };
+SL.ProfileSync = { pull, push, setRev, get rev() { return rev; } };
 (A.ready || Promise.resolve()).then(pull);
 })();

@@ -20,7 +20,7 @@ S.register('codes', { title: 'Códigos', sticky: true, noFocus: true, build(p) {
   const go = async () => {
     if (busy) return; const c = inp.value.trim(); if (!c) { say('Digite um código.', false); return; }
     busy = true; send.classList.add('busy'); say('Verificando…', true);
-    try { const r = await svc.redeem(c); const g = r.reward || {}, a = []; if (g.gold) a.push(g.gold + ' moedas'); if (g.gems) a.push(g.gems + ' diamantes'); if (g.xp) a.push(g.xp + ' XP'); say('Código resgatado! ' + a.join(' · '), true); inp.value = ''; }
+    try { const r = await svc.redeem(c); const g = r.reward || {}, a = []; if (g.vipDays) a.push(g.vipDays + ' dias de VIP'); if (g.gold) a.push(g.gold + ' moedas'); if (g.gems) a.push(g.gems + ' diamantes'); if (g.xp) a.push(g.xp + ' XP'); say('Código resgatado! ' + a.join(' · '), true); inp.value = ''; }
     catch (e) { say(e.message || 'Não foi possível resgatar.', false); }
     busy = false; send.classList.remove('busy');
   };
