@@ -77,6 +77,37 @@ class Beam { // feixe de energia: cauda + trecho repetido + cabeça (sprites do 
   }
 }
 
+
+/* BIG BANG: feixe de energia contínuo — orbe na mão, raio comprido (trecho repetido) e explosão na ponta, como no anime. Cresce, segura e some. */
+class BangBeam {
+  constructor(owner, x0, yc, face) { const c = owner.def.dash.bb; Object.assign(this, { owner, cfg: c, x0, yc, face, head: x0, life: 0, fade: 0, ending: false, dead: false, hit: new Set(), dbg: null, hold: 0 }); }
+  rect() { const t = this.yc - 16, b = this.yc + 16; return this.face > 0 ? { l: this.x0, r: this.head, t, b } : { l: this.head, r: this.x0, t, b }; }
+  end() { this.ending = true; }
+  update(dt, world) {
+    const c = this.cfg; this.life += dt;
+    if (this.ending) { this.fade += dt; if (this.fade > .35) this.dead = true; return; }
+    if (this.life > 1.25 || (!this.owner.remote && this.owner.state !== 'dash') || this.owner.dead) { this.end(); return; }
+    if (!this.stop) {
+      this.head += this.face * c.speed * dt; const dist = Math.abs(this.head - this.x0);
+      if (world.mask.at(Math.floor(this.head + this.face * 3), Math.floor(this.yc)) || dist >= c.range) { this.stop = 1; (world.effects ||= []).push(new Ring(this.owner.def, this.head, this.yc, 10, 70, .4, '#c9a8ff')); world.shake = Math.max(world.shake || 0, 4); }
+    }
+    const r = this.dbg = this.rect();
+    for (const f of world.fighters) if (f !== this.owner && !f.dead && !this.hit.has(f) && overlap(r, f.rect())) {
+      this.hit.add(f); if (!this.owner.remote) f.hurt(c.dmg * this.owner.dmgMul, this.face, c.kb, this.owner);
+      (world.effects ||= []).push(new Ring(this.owner.def, f.body.x, this.yc, 10, 80, .4, '#c9a8ff'), new Ring(this.owner.def, f.body.x, this.yc, 4, 44, .3, '#ffffff')); world.shake = Math.max(world.shake || 0, 6);   // o raio atravessa e empurra o alvo
+    }
+  }
+  draw(ctx, img) {
+    if (!img.complete) return; const c = this.cfg, F = this.owner.def.frames, O = F[c.orb], M = F[c.mid], H = F[c.head], u = Math.min(1, this.life / .18), a = this.ending ? Math.max(0, 1 - this.fade / .35) : 1;
+    const pulse = 1 + Math.sin(this.life * 40) * .05, th = (this.ending ? Math.max(.15, 1 - this.fade / .35) : 1) * (.55 + .45 * u);   // espessura do raio
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = a; ctx.translate(Math.round(this.x0), Math.round(this.yc)); if (this.face < 0) ctx.scale(-1, 1);
+    const len = Math.abs(this.head - this.x0), ox = O.w * .5 * u;            // o orbe fica na mão; o raio vai da borda do orbe até a cabeça
+    if (len > ox) { ctx.save(); ctx.scale(1, th); ctx.beginPath(); ctx.rect(ox - 2, -40, len - ox + 2, 80); ctx.clip(); for (let x = ox - 2; x < len; x += M.w - 1) ctx.drawImage(img, M.x, M.y, M.w, M.h, Math.round(x), -c.mcy, M.w, M.h); ctx.restore(); }
+    ctx.save(); ctx.translate(ox, 0); ctx.scale(u * pulse, u * pulse); ctx.drawImage(img, O.x, O.y, O.w, O.h, -Math.round(O.w / 2), -c.ocy, O.w, O.h); ctx.restore();   // orbe (centro do sprite = centro do orbe)
+    if (len > ox + 8) { ctx.save(); ctx.translate(len, 0); const hs = (.55 + .45 * u) * (this.stop ? 1 + Math.sin(this.life * 30) * .06 : 1) * (this.ending ? Math.max(.3, 1 - this.fade / .35) : 1); ctx.scale(hs, hs); ctx.drawImage(img, H.x, H.y, H.w, H.h, -Math.round(H.w * .62), -c.hcy, H.w, H.h); ctx.restore(); }   // explosão na ponta
+    ctx.restore();
+  }
+}
 /* Projétil de energia do STREET (sprites do sheet, animado). Para no terreno/alcance; explode ao acertar. */
 class Shot {
   constructor(owner, cfg, x0, yc, face) { Object.assign(this, { owner, cfg, pj: owner.def.proj[cfg.proj], face, yc, head: x0 + face * 8, dist: 0, life: 0, fade: 0, sc: .6, ending: false, dead: false, dbg: null }); }
@@ -383,6 +414,9 @@ class Fighter {
         if (!this.aoeFx) { this.aoeFx = true; (world.effects ||= []).push(new Ring(this.def, b.x, c.y, 10, R, .3, this.def.ringColor || '#ff4fa8')); }
         for (const f of world.fighters) if (f !== this && !f.dead && !this.aoeHit.has(f) && Math.abs(f.body.x - b.x) <= R && Math.abs(f.body.y - b.y) <= 50) { this.aoeHit.add(f); f.hurt(D.aoeDmg * this.dmgMul, f.body.x >= b.x ? 1 : -1, D.aoeKb || D.kb, this); }
       }
+      else if (cs.seg.fire && D.bb) {                                                                              // BIG BANG: dispara o feixe contínuo uma vez
+        b.vy = 0; if (!this.fired) { this.fired = true; const x = b.x + this.face * D.bb.hx, y = b.y + D.bb.hy; this.launch(world, new BangBeam(this, x, y, this.face), { t: 'bang', x, y }); }
+      }
       else if (cs.seg.beam) {                                                                                     // raio: acerta uma vez cada oponente à frente, dentro do alcance
         b.vy = 0; const B = cs.seg.beam, hs = (this.beamHit ||= {})[cs.i] ||= new Set();
         for (const f of world.fighters) if (f !== this && !f.dead && !hs.has(f)) { const dx = (f.body.x - b.x) * this.face; if (dx >= -8 && dx <= B.reach && Math.abs(f.body.y - b.y) <= 60) { hs.add(f); f.hurt(B.dmg * this.dmgMul, this.face, B.kb, this); } }
@@ -443,6 +477,8 @@ class Fighter {
     else if (this.state === 'dash') { const D = segAt(this.def.dash.seq, this.t) || { seg: this.def.dash.seq[this.def.dash.seq.length - 1], ts: 1 }, s = D.seg; fi = s.f[Math.floor(D.ts * s.fps) % s.f.length]; this._fx = s.fx ? s.fx[Math.min(s.fx.length - 1, Math.floor(D.ts * (s.fxFps || 12)))] : null; }
     else fi = frameAt(this.def, animOf(this, this.state), this.t);
     const flyMv = this.state === 'fly' && (b.flying || b.climbing) && this.def.anims.flyMove && Math.abs(b.vx) > 30; if (flyMv) fi = frameAt(this.def, 'flyMove', this.t);   // voando para o lado: quadro de voo em movimento (se o personagem tiver)
+    let dface = this.face;
+    if (this.state === 'run' && this.def.anims.runL) { fi = frameAt(this.def, b.vx < 0 ? 'runL' : 'runR', this.t); dface = 1; }   // andando: quadro próprio para esquerda / direita (sem espelhar)
     const f = this.def.frames[fi];
     ctx.save(); if (this.flash > 0 && Math.floor(this.flash * 30) % 2) ctx.globalAlpha = .45;
     const k = this.state === 'charge' ? Math.min(1, this.t / CFG.charge.dur) : this.state === 'energy' ? Math.max(0, 1 - this.t / CFG.power.dur) : (this.state === 'transform' || this.state === 'meditate' || this.state === 'sun') ? Math.min(1, .35 + this.t) : 0;
@@ -456,7 +492,7 @@ class Fighter {
     if (this.state === 'meditate') drawKiFx(ctx, b.x, b.y, f.ay, this.t);                                  // CARREGAR KI: ondas, coluna de luz e faíscas
     if (behind) drawOrb(ctx, bl.x + sh, bl.y, bl.r, this.t);
     if ((b.flying || b.climbing) && this.state === 'fly') this.drawFly(ctx, img, fi, k);   // voo: balanço, inclinação, rastro e aura pulsante
-    else drawFrame(ctx, img, this.def, fi, b.x + sh, b.y, this.face);
+    else drawFrame(ctx, img, this.def, fi, b.x + sh, b.y, dface);
     if (cs) this.castFx(ctx, img, cs, true); ctx.restore();
     if (this.state === 'big' && !this.fired) { const tot = bigSeq(this.def).reduce((a, q) => a + q.dur, 0) - bigSeq(this.def).slice(-1)[0].dur, u = Math.min(1, this.t / tot), h = this.hand(fi) || this.chest(); drawOrb(ctx, h.x, h.y - 4, 2 + 9 * u, this.t, PAL[this.def.bigPal] || PAL.pink); }   // esfera crescendo na mão enquanto carrega
     if (bl && !behind) drawOrb(ctx, bl.x + sh, bl.y, bl.r, this.t);
@@ -470,5 +506,5 @@ class Fighter {
   }
 }
 SL.PAL = PAL;
-Object.assign(SL, { clashShots, bigCfg, Crystal, Fighter, segAt, Beam, Shot, Effect, KiBall, Ring, ABILITIES: ABIL, CombatCFG: CFG, frameAt, drawFrame });
+Object.assign(SL, { clashShots, bigCfg, Crystal, Fighter, segAt, Beam, BangBeam, Shot, Effect, KiBall, Ring, ABILITIES: ABIL, CombatCFG: CFG, frameAt, drawFrame });
 })();

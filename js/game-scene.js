@@ -76,6 +76,7 @@ class GameScene {
       if (q.t === 'shot' && f.def.cast) w.projectiles.push(new F.Shot(f, q.big && f.hasBig ? F.bigCfg(f.def) : f.def.cast, q.x, q.y, q.face));
       else if (q.t === 'ball' && q.o) w.projectiles.push(new F.KiBall(f, q.x, q.y, q.face, { ...q.o, pal: F.PAL[q.o.pal] || F.PAL.pink }));
       else if (q.t === 'ice' && f.def.ice) w.projectiles.push(new F.Crystal(f, q.x, q.y));
+      else if (q.t === 'bang' && f.def.dash && f.def.dash.bb) w.projectiles.push(new F.BangBeam(f, q.x, q.y, q.face));
       else if (q.t === 'beam' && f.def.beam) w.projectiles.push(new F.Beam(f, q.x, q.y, q.face));
     }
   }
