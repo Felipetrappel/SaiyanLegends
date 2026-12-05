@@ -19,7 +19,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   const tg = el('button', 'mc-tg lb-tg', { type: 'button', title: 'Mostrar/ocultar chat', 'aria-label': 'Mostrar ou ocultar o chat', textContent: '💬' }); let chHid = false; try { chHid = localStorage.getItem('sl_matchchat_hidden') === '1'; } catch (e) {}
   const applyCh = () => { chat.classList.toggle('off', chHid); tg.classList.toggle('off', chHid); }; applyCh();
   tg.addEventListener('click', e => { e.currentTarget.blur(); chHid = !chHid; try { localStorage.setItem('sl_matchchat_hidden', chHid ? '1' : '0'); } catch (x) {} applyCh(); if (chHid) inp.blur(); });
-  const clanB = el('button', 'lb-btn lb-clan', { type: 'button', textContent: '🛡️ CLÃ', title: 'Clã' }); clanB.addEventListener('click', () => S.open('clan', clanB));
+  const clanB = el('button', 'lb-btn lb-clan', { type: 'button', title: 'Clã', ariaLabel: 'Clã' }); clanB.append(el('img', 'lb-clan-img', { src: 'assets/ui/clan.png', alt: '', draggable: false })); clanB.addEventListener('click', () => S.open('clan', clanB));
   p.append(cv, back, clanB, cnt, chat, tg); back.addEventListener('click', () => S.close());
   /* HUD novo (joystick + 6 botões em losango) — mesmo layout do jogo; no lobby não há dano: os botões só dão o efeito visual */
   const fs = Object.create(SL.GameScene.prototype); fs.pad = {}; fs.pend = {}; fs.editing = false;

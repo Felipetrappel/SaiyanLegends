@@ -14,7 +14,7 @@ S.register('clan', { title: 'Clã', sticky: true, noFocus: true, build(p) {
   p.classList.add('apwrap');
   let tab = SLClanScreen.tab || 'me', alive = true, data = null, offs = [];
   const root = el('div', 'ap cl'), head = el('header', 'ap-head'), x = el('button', 'ap-x', { type: 'button', textContent: '✕', ariaLabel: 'Fechar' });
-  const brand = el('div', 'ap-logo'); const bt = el('div', 'ap-brand'); bt.append(el('b', '', { textContent: 'CLÃS' }), el('small', '', { textContent: 'SAIYAN LEGENDS' })); brand.append(el('span', 'cl-shield', { textContent: '🛡️' }), bt);
+  const brand = el('div', 'ap-logo'); const bt = el('div', 'ap-brand'); bt.append(el('b', '', { textContent: 'CLÃS' }), el('small', '', { textContent: 'SAIYAN LEGENDS' })); brand.append(el('img', 'cl-shield', { src: 'assets/ui/clan.png', alt: '', draggable: false }), bt);
   const badge = el('span', 'ap-badge'); head.append(brand, badge, x); x.addEventListener('click', () => S.close());
   const tabs = el('nav', 'ap-tabs cl-tabs'), body = el('div', 'ap-body'), msg = el('div', 'ap-msg');
   const TABS = [['me', '🛡️', 'Meu clã'], ['find', '🔎', 'Buscar'], ['chat', '💬', 'Chat'], ['rank', '🏆', 'Ranking']], tb = {};
