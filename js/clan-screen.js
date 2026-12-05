@@ -8,15 +8,15 @@ const el = (t, c = '', p = {}) => Object.assign(document.createElement(t), c ? {
 const nf = n => Number(n || 0).toLocaleString('pt-BR');
 const pad = n => String(n).padStart(2, '0');
 const fdate = t => { const d = new Date(t); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); };
-const EMB = [['🔥', '#e8431e'], ['⚡', '#f2c10d'], ['🐉', '#22a85a'], ['🌙', '#6a6af0'], ['⭐', '#e0a020'], ['🦅', '#3a8ad8'], ['🐺', '#9aa0aa'], ['💀', '#d04a8a'], ['❄️', '#3ac0e8'], ['🌪️', '#a070e0'], ['👑', '#f0c030'], ['⚔️', '#e04040']];
+const NEMB = 23;   // brasões em assets/clan/e0.png … e22.png
 const ROLE = { L: 'Líder', V: 'Vice', M: 'Membro' }, XPL = 1000, W = 1672, H = 941;
-const emblem = (i, size) => { const e = EMB[(i | 0) % EMB.length] || EMB[10], d = el('span', 'cx-emb', { textContent: e[0] }); d.style.setProperty('--c', e[1]); d.style.setProperty('--s', (size || 56) + 'px'); return d; };
+const emblem = (i, size) => { const n = Math.max(0, Math.min(NEMB - 1, i | 0)), d = el('span', 'cx-emb im'); d.append(el('img', '', { src: 'assets/clan/e' + n + '.png', alt: '', draggable: false })); d.style.setProperty('--s', (size || 56) + 'px'); return d; };
 const at = (n, x, y, w, h) => { n.style.position = 'absolute'; n.style.left = x + 'px'; n.style.top = y + 'px'; if (w != null) n.style.width = w + 'px'; if (h != null) n.style.height = h + 'px'; return n; };
 window.SLClanScreen = { open: () => S.open('clan') };
 
 S.register('clan', { title: 'Clã', sticky: true, noFocus: true, build(p) {
   p.classList.add('apwrap');
-  let alive = true, data = null, form = { n: '', t: '', d: '' }, newEmb = 10, filter = 'all', sortBy = 'n', modal = null, offs = [], liveOff = null;
+  let alive = true, data = null, form = { n: '', t: '', d: '' }, newEmb = 0, filter = 'all', sortBy = 'n', modal = null, offs = [], liveOff = null;
   const root = el('div', 'cx'), stage = el('div', 'cx-stage'); root.append(stage); p.append(root);
   const fit = () => { const r = root.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H); stage.style.transform = `translate(${(r.width - W * s) / 2}px,${(r.height - H * s) / 2}px) scale(${s})`; };
   const ro = new ResizeObserver(fit); ro.observe(root); fit();
@@ -63,7 +63,7 @@ S.register('clan', { title: 'Clã', sticky: true, noFocus: true, build(p) {
     if (!build) return; const ov = el('div', 'cx-ov'), box = at(el('div', 'cx-p cx-modal'), (W - w) / 2, (H - h) / 2, w, h), hd = el('div', 'cx-mh', { textContent: title }), cl = el('button', 'cx-x sm', { type: 'button', textContent: '✕', ariaLabel: 'Fechar' }); cl.addEventListener('click', () => toggleModal());
     ov.addEventListener('pointerdown', e => { if (e.target === ov) toggleModal(); }); const body = el('div', 'cx-mb'); box.append(hd, cl, body); ov.append(box); stage.append(ov); modal = ov; build(body);
   };
-  const emblemModal = (cur, onPick) => toggleModal('Foto do clã', b => { const g = el('div', 'cx-eg'); EMB.forEach((e, i) => { const k = el('button', 'cx-ep' + (i === cur ? ' on' : ''), { type: 'button', ariaLabel: 'Emblema ' + (i + 1) }); k.append(emblem(i, 92)); k.addEventListener('click', async () => { try { await onPick(i); toggleModal(); } catch (er) { say(er.message, false); toggleModal(); } }); g.append(k); }); b.append(g); }, 820, 420);
+  const emblemModal = (cur, onPick) => toggleModal('Foto do clã', b => { const g = el('div', 'cx-eg'); for (let i = 0; i < NEMB; i++) { const e = 0, k = el('button', 'cx-ep' + (i === cur ? ' on' : ''), { type: 'button', ariaLabel: 'Emblema ' + (i + 1) }); k.append(emblem(i, 92)); k.addEventListener('click', async () => { try { await onPick(i); toggleModal(); } catch (er) { say(er.message, false); toggleModal(); } }); g.append(k); } b.append(g); }, 880, 660);
 
   /* ───────── SEM CLÃ ───────── */
   function noClan() {

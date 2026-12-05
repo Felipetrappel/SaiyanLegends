@@ -915,3 +915,7 @@ html:not([lang=en]) .cf-en{display:none}
 
 .cx-bn.cp .cx-banner{left:92px;top:8px;width:156px;height:190px}.cx-bn.cp .cx-banner .cx-emb.big{top:70px;font-size:64px}.cx-bn.cp .cx-photo{top:196px!important;left:22px!important;height:46px!important}
 .cx-info.cp .cx-ir{font-size:24px}.cx-info.cp .cx-ir .cx-lv{font-size:36px}.cx-info.cp .cx-xp em{font-size:20px;line-height:26px}
+
+.cx-emb.im{border:0;background:none;box-shadow:none;border-radius:0}.cx-emb.im img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 2px #000a);pointer-events:none}
+.cx-banner .cx-emb.big{--s:150px!important;top:132px}.cx-bn.cp .cx-banner .cx-emb.big{--s:84px!important;top:66px}
+.cx-eg{grid-template-columns:repeat(6,1fr);overflow:auto;margin:0;align-content:start}.cx-ep{padding:4px}

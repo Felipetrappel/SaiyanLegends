@@ -24,7 +24,7 @@ const ch = r => (r && r.meta && r.meta.changes) | 0;
 const lvOf = xp => Math.floor(Math.sqrt(Math.max(0, +xp || 0) / 100));
 const cleanName = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const NAME_RE = /^[\p{L}\p{N} _-]{3,20}$/u, TAG_RE = /^[A-Z0-9]{2,4}$/;
-const EMBLEMS = 12;
+const EMBLEMS = 23;
 
 async function mine(db, uid) {
   return db.prepare('SELECT m.role, m.clan_id, c.name, c.tag, c.emblem, c.descr, c.created FROM clan_members m JOIN clans c ON c.id = m.clan_id WHERE m.uid = ?1').bind(String(uid)).first();
