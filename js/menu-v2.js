@@ -54,7 +54,9 @@ HS.filter(h => h.go).forEach(h => {
   stage.append(b); h.el = b;
 });
 /* botão CLÃ (espaço livre à esquerda, entre os Códigos e o Discord) */
-const clanBtn = el('button', 'mv2-clan', { type: 'button', ariaLabel: 'Clã' }); pos(clanBtn, [24, 392, 142, 104]); clanBtn.append(el('img', 'mv2-clan-img', { src: 'assets/ui/clan.png', alt: '', draggable: false })); stage.append(clanBtn); clanBtn.addEventListener('click', () => S.open('clan', clanBtn));
+const clanBtn = el('button', 'mv2-clan', { type: 'button', ariaLabel: 'Clã' }); pos(clanBtn, [43, 385, 104, 104]);
+/* coluna da esquerda: Códigos · Clã · Discord · Admin · YouTube, todos centralizados em x≈95 */
+ clanBtn.append(el('img', 'mv2-clan-img', { src: 'assets/ui/clan.png', alt: '', draggable: false })); stage.append(clanBtn); clanBtn.addEventListener('click', () => S.open('clan', clanBtn));
 cc.addEventListener('click', () => S.open('hub', cc)); cc.title = 'Lobby';
 
 

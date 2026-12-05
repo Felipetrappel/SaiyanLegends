@@ -139,7 +139,7 @@ S.register('admin', { title: 'Painel administrativo', sticky: true, noFocus: tru
 } });
 
 /* atalho no menu principal: só existe para DEV/ADM */
-(() => { let pill = null; const sync = () => { const root = M.root; if (!root) return; if (can() && !pill) { pill = el('button', 'ap-pill', { type: 'button', innerHTML: '<i>🛡</i><span>Painel administrativo</span>' }); pill.addEventListener('click', () => SLAdminPanel.open('roles')); root.append(pill); } else if (!can() && pill) { pill.remove(); pill = null; } };
+(() => { let pill = null; const sync = () => { const root = M.root; if (!root) return; if (can() && !pill) { pill = el('button', 'ap-pill', { type: 'button', innerHTML: '<i>🛡</i><span>Painel administrativo</span>' }); pill.addEventListener('click', () => SLAdminPanel.open('roles')); (root.querySelector('.mv2-stage') || root).append(pill); pill.title = 'Painel administrativo'; pill.ariaLabel = 'Painel administrativo'; } else if (!can() && pill) { pill.remove(); pill = null; } };
   if (svc.on) svc.on('status', sync); setTimeout(sync, 500); setInterval(sync, 4000); })();
 /* o botão antigo "Gerador de códigos" agora abre a aba Códigos do painel */
 window.SLCodeGen = { can, open: () => SLAdminPanel.open('codes') };

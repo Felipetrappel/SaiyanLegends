@@ -920,3 +920,7 @@ html:not([lang=en]) .cf-en{display:none}
 .cx-banner .cx-emb.big{--s:150px!important;top:132px}.cx-bn.cp .cx-banner .cx-emb.big{--s:84px!important;top:66px}
 .cx-eg{grid-template-columns:repeat(6,1fr);overflow:auto;margin:0;align-content:start}.cx-ep{padding:4px}
 .cx-x{z-index:5}.cx-x.sm{z-index:12}
+
+/* botão do painel administrativo: pequeno, redondo, na coluna da esquerda (entre Discord e YouTube) */
+.mv2-stage > .ap-pill{left:3.37%;top:73.6%;width:3.42%;height:auto;aspect-ratio:1;min-height:0;padding:0;justify-content:center;border-radius:50%;border-width:calc(var(--k,.5)*4px);font-size:calc(var(--k,.5)*34px);box-shadow:0 calc(var(--k,.5)*4px) 0 #0008,0 0 calc(var(--k,.5)*14px) #ffd24a88}
+.mv2-stage > .ap-pill span{display:none}
