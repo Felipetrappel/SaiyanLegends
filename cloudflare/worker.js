@@ -239,7 +239,7 @@ const OPS = {
   async admCodeDelete(s, m) { return adm.deleteCode(ENV.DB, await admActor(s, m), m.code); },
   async admLogs(s, m) { return adm.listLogs(ENV.DB, await admActor(s, m), m); },
   /* CLÃS — cada pedido revalida a conta (token) e o cargo no clã é lido do banco (cloudflare/clans.js). */
-  async clanMe(s, m) { return clans.me(ENV.DB, await admActor(s, m)); },
+  async clanMe(s, m) { const r = await clans.me(ENV.DB, await admActor(s, m)); if (r.members) for (const x of r.members) x.on = !!sessByUid(x.uid); return r; },
   async clanSearch(s, m) { return clans.search(ENV.DB, await admActor(s, m), m.q); },
   async clanRank(s, m) { await admActor(s, m); return clans.ranking(ENV.DB); },
   async clanCreate(s, m) { const a = await admActor(s, m), r = await clans.create(ENV.DB, a, m); await clanLive(a.uid); return r; },

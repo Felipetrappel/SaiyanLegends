@@ -6,7 +6,7 @@
  */
 const user = m => Object.assign(new Error(m), { user: true });
 const fail = m => { throw user(m); };
-export const MAX_MEMBERS = 30, MAX_VICES = 3, MAX_REQS = 5, CHAT_KEEP = 60;
+export const MAX_MEMBERS = 50, MAX_VICES = 3, MAX_REQS = 5, CHAT_KEEP = 60;
 const DDL = [
   'CREATE TABLE IF NOT EXISTS clans (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, name_lc TEXT NOT NULL UNIQUE, tag TEXT NOT NULL, tag_lc TEXT NOT NULL UNIQUE, emblem INTEGER NOT NULL DEFAULT 0, descr TEXT NOT NULL DEFAULT \'\', created INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS clan_members (uid TEXT PRIMARY KEY, clan_id INTEGER NOT NULL, role TEXT NOT NULL DEFAULT \'M\', name TEXT NOT NULL, joined INTEGER NOT NULL)',
@@ -51,7 +51,8 @@ export async function me(db, actor) {
   const members = rows.map(r => ({ uid: String(r.uid), name: r.name, role: r.role, joined: r.joined, xp: r.xp | 0, lv: lvOf(r.xp) })).sort((a, b) => ord[a.role] - ord[b.role] || b.xp - a.xp);
   let reqs = [];
   if (isStaff(m)) reqs = ((await db.prepare("SELECT r.uid, r.name, r.at, COALESCE(CAST(json_extract(p.progress, '$.xp') AS INTEGER), 0) xp FROM clan_reqs r LEFT JOIN players p ON p.id = 'a:' || r.uid WHERE r.clan_id = ?1 ORDER BY r.at").bind(m.clan_id).all()).results || []).map(r => ({ uid: String(r.uid), name: r.name, at: r.at, lv: lvOf(r.xp) }));
-  return { clan: { id: m.clan_id, name: m.name, tag: m.tag, emblem: m.emblem, descr: m.descr, created: m.created, max: MAX_MEMBERS, xp: members.reduce((a, b) => a + b.xp, 0) }, role: m.role, members, requests: reqs };
+  let rank = 0; try { const rk = (await ranking(db, 500)).ranking.find(r => r.id === m.clan_id); rank = rk ? rk.pos : 0; } catch (_) {}
+  return { clan: { rank, id: m.clan_id, name: m.name, tag: m.tag, emblem: m.emblem, descr: m.descr, created: m.created, max: MAX_MEMBERS, xp: members.reduce((a, b) => a + b.xp, 0) }, role: m.role, members, requests: reqs };
 }
 
 export async function search(db, actor, q) {
@@ -61,9 +62,9 @@ export async function search(db, actor, q) {
   return { clans: rows.map(r => ({ id: r.id, name: r.name, tag: r.tag, emblem: r.emblem, descr: r.descr, n: r.n, max: MAX_MEMBERS, asked: !!r.asked })) };
 }
 
-export async function ranking(db) {
+export async function ranking(db, lim) {
   await initClans(db);
-  const rows = ((await db.prepare("SELECT c.id, c.name, c.tag, c.emblem, COUNT(m.uid) n, COALESCE(SUM(CAST(json_extract(p.progress, '$.xp') AS INTEGER)), 0) xp FROM clans c JOIN clan_members m ON m.clan_id = c.id LEFT JOIN players p ON p.id = 'a:' || m.uid GROUP BY c.id ORDER BY xp DESC, n DESC, c.id LIMIT 30").all()).results || []);
+  const rows = ((await db.prepare("SELECT c.id, c.name, c.tag, c.emblem, COUNT(m.uid) n, COALESCE(SUM(CAST(json_extract(p.progress, '$.xp') AS INTEGER)), 0) xp FROM clans c JOIN clan_members m ON m.clan_id = c.id LEFT JOIN players p ON p.id = 'a:' || m.uid GROUP BY c.id ORDER BY xp DESC, n DESC, c.id LIMIT ?1").bind(Math.min(500, lim | 0 || 30)).all()).results || []);
   return { ranking: rows.map((r, i) => ({ pos: i + 1, id: r.id, name: r.name, tag: r.tag, emblem: r.emblem, n: r.n, xp: r.xp | 0, lv: lvOf(r.xp / Math.max(1, r.n)) })) };
 }
 
