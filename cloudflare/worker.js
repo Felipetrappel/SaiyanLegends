@@ -9,6 +9,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { saveApi } from './save.js';
 import { handleAuth, authCheck } from './auth.js';
 import * as adm from './admin.js';
+import * as clans from './clans.js';
 
 const GRACE_MS = 20000, MAPS = ['swamp', 'xmas'], MAX_PLAYERS = 8, MIN_TO_START = 1;
 const MODES = { pvp: { min: 2, max: 8, start: 2 }, bots: { min: 2, max: 8, start: 2, bots: true }, '2v2': { min: 4, max: 4, start: 4, teams: true }, custom: { min: 2, max: 8, start: 1 } };
@@ -36,6 +37,15 @@ let CODES = DEFAULT_CODES;
 const parseCodes = raw => { try { const o = JSON.parse(raw || ''), r = {}; for (const [k, v] of Object.entries(o)) if (v && typeof v === 'object') r[String(k).toUpperCase()] = v; return r; } catch (e) { return DEFAULT_CODES; } };
 const parseStaff = raw => { try { const o = JSON.parse(raw || '{}'), r = {}; for (const [k, v] of Object.entries(o)) if (k.length >= 12 && TAGS.has(String(v).toUpperCase())) r[k] = String(v).toUpperCase(); return r; } catch (_) { return {}; } };
 const staffTag = code => { code = String(code || ''); let found = ''; for (const k of Object.keys(STAFF)) if (k.length === code.length) { let d = 0; for (let i = 0; i < k.length; i++) d |= k.charCodeAt(i) ^ code.charCodeAt(i); if (!d) found = STAFF[k]; } return found; };
+const clanOf = pid => (sessions.get(pid) || {}).clan || '';
+const loadClan = async acc => { try { if (!acc || !ENV.DB) return null; return await clans.clanTagOf(ENV.DB, String(acc.id)); } catch (e) { console.error(e); return null; } };
+const sessByUid = uid => { for (const t of sessions.values()) if (t.account && String(t.account.id) === String(uid)) return t; return null; };
+const clanLive = async uid => {   // atualiza a TAG do clã de um jogador conectado (entrou, saiu, foi expulso...) e avisa todo mundo
+  const t = sessByUid(uid); if (!t) return; const c = await loadClan(t.account); t.clan = c ? c.tag : ''; t.clanRole = c ? c.role : '';
+  const h = hub.get(t.pid); if (h) { h.clan = t.clan; hubSend(t.pid, { push: 'hub', t: 'join', p: h }); }
+  sendTo(t.pid, { push: 'clan', tag: t.clan, role: t.clanRole }); const r = t.roomId && rooms.get(t.roomId); if (r) pushRoom(r);
+};
+const clanPing = async (clanId, why) => { try { for (const uid of await clans.memberIds(ENV.DB, clanId)) { const t = sessByUid(uid); if (t) sendTo(t.pid, { push: 'clanrefresh', why: why || '' }); } } catch (e) { console.error(e); } };
 const tagOf = pid => (sessions.get(pid) || {}).tag || '';
 /* ── VIP: 7 dias por compra (2 diamantes); guardado na conta (D1). vipOf = cor do nome se o VIP está ativo, senão ''. ── */
 const VIP_MS = 7 * 86400000, VIP_COLOR = '#ffd23a';
@@ -128,7 +138,7 @@ const clients = new Set();    // conexões abertas (para empurrar a lista de sal
 const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
 const humans = r => r.players.filter(p => !p.bot);
 const snapshot = r => ({ id: r.id, name: r.name, hostId: r.hostId, maxPlayers: r.maxPlayers, map: r.map, state: r.state, loaded: r.loaded.slice(), mode: r.mode || null, locked: !!r.pw, minPlayers: r.minPlayers || MIN_TO_START,
-  players: r.players.map(p => ({ id: p.id, name: p.name, bot: p.bot, character: p.character, tag: p.bot ? '' : tagOf(p.id), vip: p.bot ? '' : vipOf(p.id) })) });
+  players: r.players.map(p => ({ id: p.id, name: p.name, bot: p.bot, character: p.character, tag: p.bot ? '' : tagOf(p.id), vip: p.bot ? '' : vipOf(p.id), clan: p.bot ? '' : clanOf(p.id) })) });
 const summary = r => ({ id: r.id, name: r.name, host: (r.players.find(p => p.id === r.hostId) || {}).name || '?', players: r.players.length, max: r.maxPlayers, map: r.map, state: r.state, mode: r.mode || null, locked: !!r.pw, full: r.players.length >= r.maxPlayers && !(r.mode && MODES[r.mode].bots && r.players.some(p => p.bot)) });
 const listAll = () => [...rooms.values()].filter(r => humans(r).length).map(summary).sort((a, b) => a.id.localeCompare(b.id));
 
@@ -228,6 +238,26 @@ const OPS = {
   async admCodeList(s, m) { return adm.listCodes(ENV.DB, await admActor(s, m)); },
   async admCodeDelete(s, m) { return adm.deleteCode(ENV.DB, await admActor(s, m), m.code); },
   async admLogs(s, m) { return adm.listLogs(ENV.DB, await admActor(s, m), m); },
+  /* CLÃS — cada pedido revalida a conta (token) e o cargo no clã é lido do banco (cloudflare/clans.js). */
+  async clanMe(s, m) { return clans.me(ENV.DB, await admActor(s, m)); },
+  async clanSearch(s, m) { return clans.search(ENV.DB, await admActor(s, m), m.q); },
+  async clanRank(s, m) { await admActor(s, m); return clans.ranking(ENV.DB); },
+  async clanCreate(s, m) { const a = await admActor(s, m), r = await clans.create(ENV.DB, a, m); await clanLive(a.uid); return r; },
+  async clanRequest(s, m) { const a = await admActor(s, m), r = await clans.request(ENV.DB, a, m.id); clanPing(m.id | 0, 'request'); return r; },
+  async clanCancel(s, m) { return clans.cancelRequest(ENV.DB, await admActor(s, m), m.id); },
+  async clanAnswer(s, m) { const a = await admActor(s, m), r = await clans.answer(ENV.DB, a, m.uid, !!m.accept); if (r.accepted) { await clanLive(r.uid); const c = await clans.clanTagOf(ENV.DB, a.uid); if (c) { const row = await ENV.DB.prepare('SELECT clan_id FROM clan_members WHERE uid = ?1').bind(String(a.uid)).first(); if (row) clanPing(row.clan_id, 'join'); } } else { const t = sessByUid(r.uid); if (t) sendTo(t.pid, { push: 'clanrefresh', why: 'denied' }); } return r; },
+  async clanKick(s, m) { const a = await admActor(s, m), r = await clans.kick(ENV.DB, a, m.uid); await clanLive(r.uid); clanPing(r.clanId, 'kick'); return r; },
+  async clanRole(s, m) { const a = await admActor(s, m), r = await clans.setRole(ENV.DB, a, m.uid, m.role); await clanLive(r.uid); if (r.clanId) clanPing(r.clanId, 'role'); return r; },
+  async clanTransfer(s, m) { const a = await admActor(s, m), r = await clans.transfer(ENV.DB, a, m.uid); await clanLive(a.uid); await clanLive(r.uid); clanPing(r.clanId, 'leader'); return r; },
+  async clanLeave(s, m) { const a = await admActor(s, m), r = await clans.leave(ENV.DB, a); await clanLive(a.uid); if (r.ids) for (const u of r.ids) await clanLive(u); else clanPing(r.clanId, 'leave'); return {}; },
+  async clanDisband(s, m) { const a = await admActor(s, m), r = await clans.disband(ENV.DB, a); for (const u of r.ids) await clanLive(u); return {}; },
+  async clanEdit(s, m) { const a = await admActor(s, m), r = await clans.edit(ENV.DB, a, m); clanPing(r.clanId, 'edit'); return {}; },
+  async clanChatList(s, m) { return clans.chatList(ENV.DB, await admActor(s, m)); },
+  async clanChat(s, m) {
+    const a = await admActor(s, m), now = Date.now(); if (now - (s.ccT || 0) < 600) throw E('Calma! Espere um instante.'); s.ccT = now;
+    const r = await clans.chatSend(ENV.DB, a, m.text);
+    for (const uid of await clans.memberIds(ENV.DB, r.clanId)) { const t = sessByUid(uid); if (t) sendTo(t.pid, { push: 'clanchat', msg: r.msg }); } return {};
+  },
   async redeem(s, m) {
     if (!s.account || !ENV.DB) throw E('Entre na sua conta para resgatar códigos.');
     const code = String(m.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32); if (!code) throw E('Digite um código.');
@@ -253,7 +283,7 @@ const OPS = {
   },
   hubJoin(s, m) {
     if (!hub.has(s.pid) && hub.size >= HUB_MAX) throw E('Lobby cheio.');
-    const p = { id: s.pid, name: (s.acct ? s.name : clean(m.name, 16)) || s.name || 'Jogador', character: clean(m.character, 24) || 'samulord', x: hubX(m.x), f: m.f < 0 ? -1 : 1, mv: 0, tag: s.tag || '', vip: vipOf(s.pid) };
+    const p = { id: s.pid, name: (s.acct ? s.name : clean(m.name, 16)) || s.name || 'Jogador', character: clean(m.character, 24) || 'samulord', x: hubX(m.x), f: m.f < 0 ? -1 : 1, mv: 0, tag: s.tag || '', vip: vipOf(s.pid), clan: s.clan || '' };
     hub.set(s.pid, p); hubSend(s.pid, { push: 'hub', t: 'join', p }); return { players: [...hub.values()].filter(q => q.id !== s.pid) };
   },
   hubMove(s, m) { const p = hub.get(s.pid); if (!p) return {}; p.x = hubX(m.x); p.f = m.f < 0 ? -1 : 1; p.mv = m.mv ? 1 : 0; hubSend(s.pid, { push: 'hub', t: 'move', pid: s.pid, x: p.x, f: p.f, mv: p.mv }); return {}; },
@@ -262,7 +292,7 @@ const OPS = {
     const text = clean(m.text, 120).replace(/\s+/g, ' ').trim(); if (!text) throw E('Escreva uma mensagem.');
     if (text[0] === '/') return adminCmd(s, text).then(() => ({})).catch(e => { console.error(e); sysMsg(s, 'Erro ao executar o comando.'); return {}; });
     const now = Date.now(); if (now - (s.lastChat || 0) < 700) throw E('Calma! Espere um instante para enviar de novo.'); s.lastChat = now;
-    const msg = { n: ++chatSeq, name: s.acct ? s.name : (clean(m.name, 16) || s.name), lv: Math.max(0, Math.min(999, m.lv | 0)), tag: s.tag || '', vip: vipOf(s.pid), text, t: now };
+    const msg = { n: ++chatSeq, name: s.acct ? s.name : (clean(m.name, 16) || s.name), lv: Math.max(0, Math.min(999, m.lv | 0)), tag: s.tag || '', vip: vipOf(s.pid), clan: s.clan || '', text, t: now };
     chatLog.push(msg); if (chatLog.length > 30) chatLog.shift(); broadcast({ push: 'chat', msg }); return {};
   },
   list: () => ({ rooms: listAll() }),
@@ -316,7 +346,7 @@ function relay(s, m) { // retransmite para os OUTROS jogadores da sala (nunca pa
   for (const p of humans(r)) if (p.id !== s.pid) { const o = sessions.get(p.id); if (o && o.ws && o.ws.open) o.ws.send(out); }
 }
 
-function hello(ws, m, conn, acc, dbTag, vp) {
+function hello(ws, m, conn, acc, dbTag, vp, cl) {
     const pid = clean(m.pid, 40), tok = clean(m.token, 64);
     if (!/^[\w-]{8,40}$/.test(pid)) return ws.send(JSON.stringify({ id: m.id, ok: false, error: 'Identificação inválida.' }));
     let s = sessions.get(pid);
@@ -325,20 +355,21 @@ function hello(ws, m, conn, acc, dbTag, vp) {
     if (acc) { s.acct = true; s.account = acc; s.name = acc.name; if (tok !== s.token) s.token = rnd(16); } else if (s.acct) return ws.send(JSON.stringify({ id: m.id, ok: false, error: 'Identificação já em uso.' }));
     if (s.ws && s.ws !== ws && s.ws.open) { const old = s.ws; old.onclose = null; clients.delete(old); old.send(JSON.stringify({ push: 'replaced' })); old.close(4000); }   // mesma identidade em outra aba/conexão: a nova assume
     clearTimeout(s.timer); s.timer = null; s.ws = ws; conn.s = s;
+    s.clan = acc && cl ? cl.tag : ''; s.clanRole = acc && cl ? cl.role : '';
     if (acc) { s.vipUntil = vp ? vp.until : 0; s.vipColor = (vp && vp.color) || ''; }
     if (m.staff !== undefined) s.codeTag = staffTag(m.staff) || '';
     s.dbTag = dbTag || ''; if (m.staff !== undefined || dbTag) s.tag = (m.staff !== undefined ? staffTag(m.staff) : '') || s.dbTag || s.tag || '';
     const r = s.roomId && rooms.get(s.roomId);
     if (s.roomId && !r) s.roomId = null;
     if (r) log(s.name, 'reconectou à sala', r.id);
-    setTimeout(pushOnline, 0); return ws.send(JSON.stringify({ id: m.id, ok: true, pid, token: s.token, tag: s.tag || '', vip: vipPub(s), room: r ? snapshot(r) : null, rooms: listAll(), online: onlineCount(), chat: chatLog, server: { maxPlayers: MAX_PLAYERS, maps: MAPS } }));
+    setTimeout(pushOnline, 0); return ws.send(JSON.stringify({ id: m.id, ok: true, pid, token: s.token, tag: s.tag || '', clan: s.clan || '', clanRole: s.clanRole || '', vip: vipPub(s), room: r ? snapshot(r) : null, rooms: listAll(), online: onlineCount(), chat: chatLog, server: { maxPlayers: MAX_PLAYERS, maps: MAPS } }));
 }
 
 function handle(ws, text, conn) {
   if (++conn.rate.n > 200) { conn.rate.drops++; if (conn.rate.drops > 400) ws.close(1008); return; }   // anti-flood (200 msgs/s)
   let m; try { m = JSON.parse(text); } catch (_) { return; } if (!m || typeof m !== 'object') return;
   if (m.op === 'hello') {
-    if (m.auth) return authCheck(ENV, m.auth).catch(() => null).then(async acc => hello(ws, m, conn, acc, await loadTag(acc), await loadVip(acc)));
+    if (m.auth) return authCheck(ENV, m.auth).catch(() => null).then(async acc => hello(ws, m, conn, acc, await loadTag(acc), await loadVip(acc), await loadClan(acc)));
     return hello(ws, m, conn, null);
   }
   const s = conn.s; if (!s) return ws.send(JSON.stringify({ id: m.id, ok: false, error: 'Envie hello primeiro.' }));

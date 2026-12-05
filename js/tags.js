@@ -20,7 +20,9 @@ function drawName(ctx, tag, name, x, y, o = {}) {
   if (d) { if (ok) { bh = Math.round(fs * 1.15); bw = Math.round(bh * im.naturalWidth / im.naturalHeight); tw = bw + pad; } else { ctx.font = `800 ${Math.round(fs * .8)}px Upheaval,system-ui,sans-serif`; tw = ctx.measureText(d.label).width + pad * 2 + 4; } }
   const vok = VIPI.complete && VIPI.naturalWidth, vbh = Math.round(fs * 1.15), vbw = vok ? Math.round(vbh * VIPI.naturalWidth / VIPI.naturalHeight) : 0;
   const vw = o.vip ? (vok ? vbw + pad : (ctx.font = `800 ${Math.round(fs * .85)}px Upheaval,system-ui,sans-serif`, ctx.measureText('<VIP>').width + pad * 1.5)) : 0; ctx.font = `bold ${fs}px Upheaval,system-ui,sans-serif`;
-  let sx = x - (nw + tw + vw) / 2; ctx.textAlign = 'left';
+  let cw = 0, ct = ''; if (o.clan) { ct = '[' + o.clan + ']'; ctx.font = `800 ${Math.round(fs * .9)}px Upheaval,system-ui,sans-serif`; cw = ctx.measureText(ct).width + pad * 1.4; ctx.font = `bold ${fs}px Upheaval,system-ui,sans-serif`; }
+  let sx = x - (nw + tw + vw + cw) / 2; ctx.textAlign = 'left';
+  if (cw) { ctx.font = `800 ${Math.round(fs * .9)}px Upheaval,system-ui,sans-serif`; ctx.lineWidth = Math.max(2, o.stroke || 0, fs / 5); ctx.strokeStyle = '#000b'; ctx.strokeText(ct, sx, y); ctx.fillStyle = '#6fe3ff'; ctx.fillText(ct, sx, y); sx += cw; ctx.font = `bold ${fs}px Upheaval,system-ui,sans-serif`; }
   if (d && ok) { ctx.imageSmoothingEnabled = true; ctx.drawImage(im, sx, y - bh * .78, bw, bh); sx += tw; }
   else if (d) { const h = Math.round(fs * 1.05); ctx.fillStyle = d.bg; ctx.strokeStyle = d.bd; ctx.lineWidth = Math.max(1, fs / 10); ctx.beginPath(); (ctx.roundRect || ctx.rect).call(ctx, sx, y - h + 2, tw - 4, h, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = d.fg; ctx.font = `800 ${Math.round(fs * .8)}px Upheaval,system-ui,sans-serif`; ctx.fillText(d.label, sx + pad, y - 1); sx += tw; }
   if (o.vip && vok) { ctx.imageSmoothingEnabled = true; ctx.drawImage(VIPI, sx, y - vbh * .78, vbw, vbh); sx += vw; }
@@ -30,5 +32,7 @@ function drawName(ctx, tag, name, x, y, o = {}) {
 /* <VIP> dourado ao lado do nome (null se não for VIP) + aplica a cor do nome no elemento dado */
 const vipChip = v => { if (!v) return null; const s = document.createElement('img'); s.className = 'sl-tag'; s.src = 'assets/tags/vip.png'; s.alt = '<VIP>'; s.title = 'VIP'; s.draggable = false; return s; };
 const vipName = (el, v) => { if (v) el.style.color = v; return el; };
-window.SLTags = { TAGS: T, get, chip, drawName, vipChip, vipName };
+/* [TAG] do clã ao lado do nome (null se não tiver clã) */
+const clanChip = t => { t = String(t || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase(); if (!t) return null; const s = document.createElement('span'); s.className = 'sl-clan'; s.textContent = '[' + t + ']'; s.title = 'Clã ' + t; return s; };
+window.SLTags = { TAGS: T, get, chip, drawName, vipChip, vipName, clanChip };
 })();

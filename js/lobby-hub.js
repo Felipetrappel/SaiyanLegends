@@ -19,7 +19,8 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   const tg = el('button', 'mc-tg lb-tg', { type: 'button', title: 'Mostrar/ocultar chat', 'aria-label': 'Mostrar ou ocultar o chat', textContent: '💬' }); let chHid = false; try { chHid = localStorage.getItem('sl_matchchat_hidden') === '1'; } catch (e) {}
   const applyCh = () => { chat.classList.toggle('off', chHid); tg.classList.toggle('off', chHid); }; applyCh();
   tg.addEventListener('click', e => { e.currentTarget.blur(); chHid = !chHid; try { localStorage.setItem('sl_matchchat_hidden', chHid ? '1' : '0'); } catch (x) {} applyCh(); if (chHid) inp.blur(); });
-  p.append(cv, back, cnt, chat, tg); back.addEventListener('click', () => S.close());
+  const clanB = el('button', 'lb-btn lb-clan', { type: 'button', textContent: '🛡️ CLÃ', title: 'Clã' }); clanB.addEventListener('click', () => S.open('clan', clanB));
+  p.append(cv, back, clanB, cnt, chat, tg); back.addEventListener('click', () => S.close());
   /* HUD novo (joystick + 6 botões em losango) — mesmo layout do jogo; no lobby não há dano: os botões só dão o efeito visual */
   const fs = Object.create(SL.GameScene.prototype); fs.pad = {}; fs.pend = {}; fs.editing = false;
   const hud = el('div', 'ctl'), mv = el('div', 'move jm'), acts = el('div', 'acts'); mv.append(fs.makeJoystick());
@@ -38,7 +39,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
     label();
   };
   const onStatus = () => { if (svc.mode !== 'online') { joined = false; others.clear(); } join(); label(); };
-  const drawLog = () => { log.replaceChildren(...(SL.Social ? SL.Social.log : []).slice(-6).map(m => { const r = el('div', 'lb-msg'); const tc = window.SLTags && SLTags.chip(m.tag); if (tc) r.append(tc); const vch = window.SLTags && SLTags.vipChip(m.vip); if (vch) r.append(vch); r.append(SLTags.vipName(el('b', '', { textContent: (m.name || '?') + ': ' }), m.vip), document.createTextNode(m.text)); return r; })); log.scrollTop = log.scrollHeight; };
+  const drawLog = () => { log.replaceChildren(...(SL.Social ? SL.Social.log : []).slice(-6).map(m => { const r = el('div', 'lb-msg'); const cc = window.SLTags && SLTags.clanChip(m.clan); if (cc) r.append(cc); const tc = window.SLTags && SLTags.chip(m.tag); if (tc) r.append(tc); const vch = window.SLTags && SLTags.vipChip(m.vip); if (vch) r.append(vch); r.append(SLTags.vipName(el('b', '', { textContent: (m.name || '?') + ': ' }), m.vip), document.createTextNode(m.text)); return r; })); log.scrollTop = log.scrollHeight; };
   const onChat = m => { drawLog(); if (m && m.name) bubbles.set(m.name, { text: String(m.text).slice(0, 60), until: performance.now() + 5000 }); };
   const send = async () => { const t = inp.value.replace(/\s+/g, ' ').trim(); if (!t) return; err.textContent = ''; try { await SL.Social.send(t); inp.value = ''; } catch (e) { err.textContent = e.message || 'Não foi possível enviar.'; } };
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); send(); } else if (e.key === 'Escape') inp.blur(); }); inp.addEventListener('keyup', e => e.stopPropagation());
@@ -86,7 +87,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
         const gl = ctx.createRadialGradient(vx, vy, 0, vx, vy, ry); gl.addColorStop(0, `rgba(${P.sw},${.25 + .3 * pu})`); gl.addColorStop(1, `rgba(${P.sw},0)`); ctx.fillStyle = gl; ctx.fillRect(vx - rx, vy - ry, rx * 2, ry * 2); ctx.restore();
         ctx.fillStyle = P.sp; for (let k = 0; k < 9; k++) { const ph0 = (t * .35 + k / 9) % 1, sx2 = sxp + Math.sin(k * 12.9 + t) * pw * .38, sy2 = gy - ph0 * ph * 1.05, z = Math.max(2, pw * .022) * (1 - ph0 * .5); ctx.globalAlpha = Math.sin(ph0 * Math.PI) * .9; ctx.fillRect(Math.round(sx2 - z / 2), Math.round(sy2 - z / 2), z, z); } ctx.globalAlpha = 1; }
       const fz = Math.round(g.dh * .034); ctx.font = `800 ${fz}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.fillStyle = P.lc; const lb = window.SLI18n ? SLI18n.t(P.label) : P.label; ctx.strokeText(lb, sxp, top - fz * .3); ctx.fillText(lb, sxp, top - fz * .3); ctx.restore(); });
-    const sprite = (id, x, face, moving, name, me, tag, vip) => {
+    const sprite = (id, x, face, moving, name, me, tag, vip, clan) => {
       const d = C.get(C.all[id] ? id : Object.keys(C.all)[0]); if (!d || !d.img || !d.img.complete) return;
       const sc = Math.max(1, g.H * .14 / idleH(d)), air = me && jumpY > 0, A = d.anims || {}, lr = moving && !air && A.runL && A.runR, an = air ? (jumpV > 0 ? 'jump' : 'fall') : moving ? (lr ? (face < 0 ? 'runL' : 'runR') : 'run') : 'idle', f = frameOf(d, an, t), fy = g.oy + g.dh * (me ? .8 : .78) - (me ? jumpY * g.s * .6 : 0), sxp = (x - g.cx) * g.s;
       if (!f) return;
@@ -95,7 +96,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, fy, f.w * sc * .35, 7 * (g.dh / 887) + 3, 0, 0, 7); ctx.fill();
       ctx.drawImage(d.img, f.x, f.y, f.w, f.h, Math.round(-f.ax * sc), Math.round(fy - f.ay * sc), f.w * sc, f.h * sc); ctx.restore();
       const ny = fy - idleH(d) * sc - g.dh * .03; if (me && SL.Profile) { ctx.font = `800 ${Math.round(g.dh * .03)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.fillStyle = '#fff'; ctx.strokeText('lvl. ' + SL.Profile.level, sxp, ny - g.dh * .045); ctx.fillText('lvl. ' + SL.Profile.level, sxp, ny - g.dh * .045); }
-      SLTags.drawName(ctx, tag, name, sxp, ny, { size: Math.round(g.dh * .04), color: me ? '#ffe27a' : '#fff', stroke: 4, vip: me ? ((window.SLVip && SLVip.mine()) || '') : (vip || '') });
+      SLTags.drawName(ctx, tag, name, sxp, ny, { size: Math.round(g.dh * .04), color: me ? '#ffe27a' : '#fff', stroke: 4, vip: me ? ((window.SLVip && SLVip.mine()) || '') : (vip || ''), clan: me ? (svc.myClan || '') : (clan || '') });
       ctx.font = `bold ${Math.round(g.dh * .04)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center';
       const b = bubbles.get(name); if (b && b.until > now) {            // balão de fala
         const fs = Math.round(g.dh * .036); ctx.font = `600 ${fs}px Upheaval,system-ui,sans-serif`; const w = Math.min(g.W * .5, ctx.measureText(b.text).width + fs * 1.2), by = ny - fs * 2.2;
@@ -104,7 +105,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       }
     };
     const me = myInfo();
-    for (const q of others.values()) sprite(q.character, q.x, q.f, q.mv2, q.name || 'Jogador', false, q.tag, q.vip);
+    for (const q of others.values()) sprite(q.character, q.x, q.f, q.mv2, q.name || 'Jogador', false, q.tag, q.vip, q.clan);
     sprite(me.character, pos, face, moving, me.name, true, svc.myTag);
     if (window.SLWind) SLWind.draw(ctx, g.W, g.H);
   }

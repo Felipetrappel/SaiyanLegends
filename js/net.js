@@ -43,7 +43,7 @@ class RemoteRoomService extends Emitter {
   _reconnect() { clearTimeout(this._rt); this._rt = setTimeout(() => this._open(null, null), Math.min(5000, 500 * 2 ** this.retry++)); }
   async _hello() {
     const r = await this._req('hello', { pid: this.ident.pid, token: this.ident.token, name: this.ident.name, auth: (window.SLAuth || SL.Auth) ? (window.SLAuth || SL.Auth).token() : '', staff: (() => { try { return localStorage.getItem('sl.staff') || ''; } catch (_) { return ''; } })() }, true);
-    this.myTag = r.tag || ''; this.myVip = r.vip || null; this.ident.token = r.token; this.ident.save('token', r.token); this.online = true; this.lastMsg = Date.now();
+    this.myTag = r.tag || ''; this.myClan = r.clan || ''; this.myClanRole = r.clanRole || ''; this.myVip = r.vip || null; this.ident.token = r.token; this.ident.save('token', r.token); this.online = true; this.lastMsg = Date.now();
     clearInterval(this._ka); this._ka = setInterval(() => { // keepalive: sem resposta por 25s = conexão morta → reconecta
       if (!this.online) return; if (Date.now() - this.lastMsg > 25000) { try { this.ws.close(); } catch (_) {} return; } this._raw({ op: 'ping' }); }, 8000);
     if (r.room) { this.current = r.room.id; this.resumed = this.resumed || r.room; this.emit('room:' + r.room.id, r.room); }
@@ -69,6 +69,9 @@ class RemoteRoomService extends Emitter {
     else if (m.push === 'online') this.emit('online', m.n);
     else if (m.push === 'vip') { this.myVip = m.vip || null; this.emit('vip', this.myVip); this.emit('status', this); }
     else if (m.push === 'tag') { this.myTag = m.tag || ''; this.emit('status', this); }
+    else if (m.push === 'clan') { this.myClan = m.tag || ''; this.myClanRole = m.role || ''; this.emit('clan', m); this.emit('status', this); }
+    else if (m.push === 'clanrefresh') this.emit('clanrefresh', m);
+    else if (m.push === 'clanchat') this.emit('clanchat', m.msg);
     else if (m.push === 'grant') this.emit('grant', m);
     else if (m.push === 'hub') this.emit('hub', m);
     else if (m.push === 'replaced') { this.dead = true; this.online = false; this.emit('replaced'); this.emit('status', this); }
@@ -123,7 +126,7 @@ class AutoService extends Emitter {
     try {
       const r = new RemoteRoomService(this.url, this.ident); await r.connect();
       r.on('rooms', l => this.emit('rooms', l)); r.on('relay', e => this.emit('relay', e)); r.on('status', () => this.emit('status')); r.on('replaced', () => this.emit('replaced')); r.on('chat', c => this.emit('chat', c)); r.on('grant', g => this.emit('grant', g)); r.on('online', n => this.emit('online', n));
-      r.on('hub', e => this.emit('hub', e)); this.impl = r; this.reason = '';
+      r.on('hub', e => this.emit('hub', e)); r.on('clan', e => this.emit('clan', e)); r.on('clanrefresh', e => this.emit('clanrefresh', e)); r.on('clanchat', e => this.emit('clanchat', e)); this.impl = r; this.reason = '';
     } catch (e) { this.reason = e.message; }
     this.emit('status');
   }
@@ -144,6 +147,8 @@ class AutoService extends Emitter {
   get myVipInfo() { return this.impl && this.impl.myVip || null; }
   get canGenCodes() { const t = this.myTag; return t === 'DEV' || t === 'ADM'; }
   async redeem(code) { await this.ready; if (this.mode === 'online' && this.impl.redeem) return this.impl.redeem(code); throw new Error('Sem conexão com o servidor.'); }
+  get myClan() { return (this.mode === 'online' && this.impl && this.impl.myClan) || ''; }
+  get myClanRole() { return (this.mode === 'online' && this.impl && this.impl.myClanRole) || ''; }
   get myTag() { return (this.mode === 'online' && this.impl && this.impl.myTag) || ''; }
   /* lobby: só funciona online; offline você anda sozinho */
   async hubJoin(info) { await this.ready; return this.mode === 'online' && this.impl.hubJoin ? this.impl.hubJoin(info) : null; }
