@@ -18,7 +18,7 @@ S.register('admin', { title: 'Painel administrativo', sticky: true, noFocus: tru
   if (!can()) { setTimeout(() => S.close(), 0); return () => {}; }
   let myRole = '', tab = SLAdminPanel.tab || 'roles', alive = true;
   const root = el('div', 'ap'), head = el('header', 'ap-head'), badge = el('span', 'ap-badge', { textContent: svc.myTag || '' });
-  const logo = el('div', 'ap-logo'); logo.append(el('img', '', { src: 'assets/ui/admin-dragon.png', alt: '', draggable: false }), (() => { const t = el('div', 'ap-brand'); t.append(el('b', '', { textContent: 'SAIYAN LEGENDS' }), el('small', '', { textContent: 'O N L I N E' })); return t; })());
+  const logo = el('div', 'ap-logo'); logo.append(el('img', '', { src: 'assets/ui/adm.png', alt: '', draggable: false }), (() => { const t = el('div', 'ap-brand'); t.append(el('b', '', { textContent: 'SAIYAN LEGENDS' }), el('small', '', { textContent: 'O N L I N E' })); return t; })());
   const x = el('button', 'ap-x', { type: 'button', textContent: '✕', ariaLabel: 'Fechar' }); x.addEventListener('click', () => S.close());
   head.append(logo, badge, x);
   const title = el('h1', 'ap-title'), tabs = el('nav', 'ap-tabs'), body = el('div', 'ap-body'), foot = el('div', 'ap-foot');
@@ -139,7 +139,7 @@ S.register('admin', { title: 'Painel administrativo', sticky: true, noFocus: tru
 } });
 
 /* atalho no menu principal: só existe para DEV/ADM */
-(() => { let pill = null; const sync = () => { const root = M.root; if (!root) return; if (can() && !pill) { pill = el('button', 'ap-pill', { type: 'button', innerHTML: '<i>🛡</i><span>Painel administrativo</span>' }); pill.addEventListener('click', () => SLAdminPanel.open('roles')); (root.querySelector('.mv2-stage') || root).append(pill); pill.title = 'Painel administrativo'; pill.ariaLabel = 'Painel administrativo'; } else if (!can() && pill) { pill.remove(); pill = null; } };
+(() => { let pill = null; const sync = () => { const root = M.root; if (!root) return; if (can() && !pill) { pill = el('button', 'ap-pill', { type: 'button', innerHTML: '<img src="assets/ui/adm.png" alt="" draggable="false"><span>Painel administrativo</span>' }); pill.addEventListener('click', () => SLAdminPanel.open('roles')); (root.querySelector('.mv2-stage') || root).append(pill); pill.title = 'Painel administrativo'; pill.ariaLabel = 'Painel administrativo'; } else if (!can() && pill) { pill.remove(); pill = null; } };
   if (svc.on) svc.on('status', sync); setTimeout(sync, 500); setInterval(sync, 4000); })();
 /* o botão antigo "Gerador de códigos" agora abre a aba Códigos do painel */
 window.SLCodeGen = { can, open: () => SLAdminPanel.open('codes') };
