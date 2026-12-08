@@ -75,8 +75,8 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   /* HUD novo (joystick + 6 botões em losango) — mesmo layout do jogo; no lobby não há dano: os botões só dão o efeito visual */
   const fs = Object.create(SL.GameScene.prototype); fs.pad = {}; fs.pend = {}; fs.editing = false;
   const hud = el('div', 'ctl'), mv = el('div', 'move jm'), acts = el('div', 'acts'); mv.append(fs.makeJoystick());
-  const dmb = c => { const b = el('button', 'cbtn ' + c + ' dm', { type: 'button', tabIndex: -1 }); b.innerHTML = `<img class="dmi" src="assets/ui/hud/${c}.png" alt="" draggable="false"><i class="cd"></i><i class="fx"></i>`; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (c === 'bt' && !jumpY && !jumpV) jumpV = 520; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, () => b.classList.remove('on'))); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };
-  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let vy = 0, py = 516, onG = true, respT = 0, inPortal = false; const PORTALS = [{ img: pimg, off: 291, label: 'BATALHA', map: null, fx: true, sz: .14, v: [0, .555, .17, .245], glow: '#b46cff', sw: '196,140,255', sp: '#ecd6ff', lc: '#ffe27a' }, { img: ximg, off: 521, label: 'NATAL', map: 'xmas', fx: true, sz: .14, v: [-.04, .56, .2, .23], glow: '#3fc8ff', sw: '140,225,255', sp: '#d8f6ff', lc: '#9be4ff' }], PX = P => WW() / 2 + P.off;
+  const dmb = c => { const b = el('button', 'cbtn ' + c + ' dm', { type: 'button', tabIndex: -1 }); b.innerHTML = `<img class="dmi" src="assets/ui/hud/${c}.png" alt="" draggable="false"><i class="cd"></i><i class="fx"></i>`; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (c === 'bt') jumpReq = true; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, () => b.classList.remove('on'))); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };
+  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let jumpReq = false, vy = 0, py = 516, onG = true, respT = 0, inPortal = false; const PORTALS = [{ img: pimg, off: 291, label: 'BATALHA', map: null, fx: true, sz: .14, v: [0, .555, .17, .245], glow: '#b46cff', sw: '196,140,255', sp: '#ecd6ff', lc: '#ffe27a' }, { img: ximg, off: 521, label: 'NATAL', map: 'xmas', fx: true, sz: .14, v: [-.04, .56, .2, .23], glow: '#3fc8ff', sw: '140,225,255', sp: '#d8f6ff', lc: '#9be4ff' }], PX = P => WW() / 2 + P.off;
   const WW = () => (bg.width || 1898) * PANELS; if (pos == null) pos = WW() / 2; let tx = pos, face = 1, moving = false, raf = 0, last = performance.now(), t = 0; const keys = new Set();
   /* ── outros jogadores (online) ── */
   const others = new Map(), bubbles = new Map();       // id → {name, character, x, tx, f, mv}  ·  nome → {text, until}
@@ -117,7 +117,8 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       if (pos !== prevX) { if (py > 515 && prevX >= 343 && prevX <= 403) pos = Math.min(403, Math.max(343, pos)); if (py > 525 && pos > 1850) pos = 1850; tx = tx === prevX ? pos : tx; }   // paredes
       if (respT > 0) { respT -= dt; if (respT <= 0) { pos = tx = 430; py = 502; vy = 0; onG = true; } }
       else {
-        if (onG) { const gy = surfAt(pos, py, 16); if (gy != null && gy - py <= 12) { py = gy; vy = 0; if (jk) { vy = -700; onG = false; } } else onG = false; }
+        if (onG) { const gy = surfAt(pos, py, 16); if (gy != null && gy - py <= 12) { py = gy; vy = 0; if (jk || jumpReq) { vy = -700; onG = false; } } else onG = false; }
+        jumpReq = false;
         if (!onG) { vy += 1800 * dt; const ny = py + vy * dt; if (vy > 0) { const gy = surfAt(pos, py - 2, 0); if (gy != null && gy <= ny + 1) { py = gy; vy = 0; onG = true; } else py = ny; } else py = ny; if (py > 900) { pos = tx = 430; py = 502; vy = 0; onG = true; } }
         if (onG && py > 700) respT = .7;   // caiu no buraco: volta para a borda
       }
@@ -134,7 +135,6 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
     const sign = (x, txt, w) => { const sxp = (x - g.cx) * g.s, fs2 = Math.round(g.dh * .032), bw = w * g.dh / 887, by = g.oy + g.dh * (GY - .2); if (sxp < -bw || sxp > g.W + bw) return;
       ctx.save(); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(sxp - 3, by, 6, g.dh * .2); ctx.fillStyle = '#c28a4a'; ctx.strokeStyle = '#3a210a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(sxp - bw / 2, by - fs2 * 2.2, bw, fs2 * 2.4, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#2a1405'; ctx.font = `800 ${Math.round(fs2 * .72)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(txt, sxp, by - fs2 * .55, bw - 10); ctx.restore(); };
-    sign(WW() / 2 - 330, 'Aqui você não toma dano', 290); sign(WW() / 2 - 90, 'Lobby', 130);
     PORTALS.forEach(P => { const sxp = (PX(P) - g.cx) * g.s, gy = g.oy + g.dh * (gfrac(PX(P), bg) + .004), { ph, pw } = pdim(P, g), im = P.img;
       if (!(im.complete && im.width && sxp > -pw && sxp < g.W + pw)) return;
       const pu = .5 + .5 * Math.sin(t * 3), bob = P.fx ? Math.sin(t * 2) * g.dh * .008 : 0, top = Math.round(gy - ph - Math.abs(bob) * 1.2 - (P.fx ? g.dh * .01 : 0)); ctx.save();
