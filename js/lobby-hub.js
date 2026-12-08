@@ -8,7 +8,10 @@ const bg = new Image(); bg.src = 'assets/ui/lobby-night.png'; const pimg = new I
 const frameOf = (def, anim, t) => { const a = (def.anims && def.anims[anim]) || def.anims.idle; return def.frames[a.f[Math.floor(t * (a.fps || 8)) % a.f.length]]; };
 
 /* ── cenário noturno de Natal: linha do chão + animações (neve, estrelas, aurora, lampiões, árvore, cristais, lua, estrela cadente e o trenó do Papai Noel) ── */
-const GY = .62;   // altura do chão (fração da imagem)
+const GY = .62;   // altura média do chão (fração da imagem)
+const GT = [[0,485],[228,485],[242,502],[338,502],[410,502],[440,505],[560,512],[1050,516],[1100,524],[1480,522],[1486,490],[1898,490]];   // superfície do chão do cenário (x, y em pixels da imagem de 829 px de altura)
+const gfrac = (wx, bg) => { const bw = bg.width || 1898, bh = bg.height || 829; let ix = ((wx % (bw * PANELS)) + bw * PANELS) % (bw * PANELS); const i = Math.floor(ix / bw); ix -= i * bw; if (i % 2) ix = bw - ix;
+  for (let k = 1; k < GT.length; k++) if (ix <= GT[k][0]) { const a = GT[k - 1], b = GT[k], u = (ix - a[0]) / Math.max(1, b[0] - a[0]); return (a[1] + (b[1] - a[1]) * u) / 829; } return GT[GT.length - 1][1] / 829; };
 const FX_STARS = [[570,62],[992,62],[1054,130],[855,88],[523,125],[1274,66],[95,185],[740,290],[635,240],[847,205],[1295,190],[1610,265],[1860,260],[700,40],[1180,30],[420,30],[250,70],[1560,30],[1750,110],[900,160],[1130,100],[380,200],[1400,300]];
 const FX_LAMPS = [[135,415,1],[265,470,.7],[568,452,1],[1198,452,1],[1765,445,1],[155,185,1.3],[305,135,1.3],[1805,190,1.3],[1555,462,.7],[118,462,.6]];
 const FX_CRYS = [[310,610],[445,610],[1385,628],[1785,632],[1180,560],[1650,575]];
@@ -90,7 +93,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   const ro = new ResizeObserver(fit); ro.observe(p); fit();
   const geo = () => { const W = cv.width, H = cv.height, s = Math.max(H / bg.height, W / (bg.width * PANELS)), dh = bg.height * s, vw = W / s, cx = Math.min(Math.max(pos - vw / 2, 0), Math.max(0, WW() - vw)); return { W, H, s, dh, vw, cx, oy: H - dh }; };
   const pdim = (P, g) => { const ph = g.dh * P.sz, iw = P.img.width || 816, ih = P.img.height || 974; return { ph, pw: ph * iw / ih }; };
-  const onPortal = e => { const r = cv.getBoundingClientRect(), g = geo(), gy = g.oy + g.dh * (GY + .012), cx = (e.clientX - r.left) / r.width * g.W, cy = (e.clientY - r.top) / r.height * g.H; return PORTALS.find(P => { const { ph, pw } = pdim(P, g), sx = (PX(P) - g.cx) * g.s; return Math.abs(cx - sx) < pw * .45 && cy > gy - ph - 6 && cy < gy + 6; }); };
+  const onPortal = e => { const r = cv.getBoundingClientRect(), g = geo(), cx = (e.clientX - r.left) / r.width * g.W, cy = (e.clientY - r.top) / r.height * g.H; return PORTALS.find(P => { const { ph, pw } = pdim(P, g), sx = (PX(P) - g.cx) * g.s, gy = g.oy + g.dh * (gfrac(PX(P), bg) + .004); return Math.abs(cx - sx) < pw * .45 && cy > gy - ph - 6 && cy < gy + 6; }); };
   const pt = e => { const P = onPortal(e); if (P) { if (!inPortal) { inPortal = true; err.textContent = 'Entrando na batalha...'; SLQuickBattle.go(P.map).then(() => { err.textContent = ''; }, e => { err.textContent = e.message || 'Não foi possível entrar na batalha.'; }).finally(() => { inPortal = false; }); } return; } };   // tocar no cenário NÃO move o personagem: só setas/WASD/joystick (e o toque no portal)
   cv.addEventListener('pointerdown', pt);
   const kd = e => { if (e.target && e.target.tagName === 'INPUT') return; if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'ArrowUp', 'KeyW', 'Space'].includes(e.code)) { keys.add(e.code); e.preventDefault(); } else if (e.key === 'Escape') S.close(); }, ku = e => keys.delete(e.code);
@@ -117,7 +120,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       ctx.save(); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(sxp - 3, by, 6, g.dh * .2); ctx.fillStyle = '#c28a4a'; ctx.strokeStyle = '#3a210a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(sxp - bw / 2, by - fs2 * 2.2, bw, fs2 * 2.4, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#2a1405'; ctx.font = `800 ${Math.round(fs2 * .72)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(txt, sxp, by - fs2 * .55, bw - 10); ctx.restore(); };
     sign(WW() / 2 - 200, 'Aqui você não toma dano', 290); sign(WW() / 2 + 150, 'Lobby', 130);
-    PORTALS.forEach(P => { const sxp = (PX(P) - g.cx) * g.s, gy = g.oy + g.dh * (GY + .012), { ph, pw } = pdim(P, g), im = P.img;
+    PORTALS.forEach(P => { const sxp = (PX(P) - g.cx) * g.s, gy = g.oy + g.dh * (gfrac(PX(P), bg) + .004), { ph, pw } = pdim(P, g), im = P.img;
       if (!(im.complete && im.width && sxp > -pw && sxp < g.W + pw)) return;
       const pu = .5 + .5 * Math.sin(t * 3), bob = P.fx ? Math.sin(t * 2) * g.dh * .008 : 0, top = Math.round(gy - ph - Math.abs(bob) * 1.2 - (P.fx ? g.dh * .01 : 0)); ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sxp, gy - 4, pw * (.42 - (P.fx ? Math.abs(bob) / g.dh * 8 : 0)), 9, 0, 0, 7); ctx.fill();
@@ -131,7 +134,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       const fz = Math.round(g.dh * .034); ctx.font = `800 ${fz}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.fillStyle = P.lc; const lb = window.SLI18n ? SLI18n.t(P.label) : P.label; ctx.strokeText(lb, sxp, top - fz * .3); ctx.fillText(lb, sxp, top - fz * .3); ctx.restore(); });
     const sprite = (id, x, face, moving, name, me, tag, vip, clan) => {
       const d = C.get(C.all[id] ? id : Object.keys(C.all)[0]); if (!d || !d.img || !d.img.complete) return;
-      const sc = Math.max(1, g.H * .14 / idleH(d)), air = me && jumpY > 0, A = d.anims || {}, lr = moving && !air && A.runL && A.runR, an = air ? (jumpV > 0 ? 'jump' : 'fall') : moving ? (lr ? (face < 0 ? 'runL' : 'runR') : 'run') : 'idle', f = frameOf(d, an, t), fy = g.oy + g.dh * (me ? GY + .015 : GY) - (me ? jumpY * g.s * .6 : 0), sxp = (x - g.cx) * g.s;
+      const sc = Math.max(.5, g.dh * .095 / idleH(d)), air = me && jumpY > 0, A = d.anims || {}, lr = moving && !air && A.runL && A.runR, an = air ? (jumpV > 0 ? 'jump' : 'fall') : moving ? (lr ? (face < 0 ? 'runL' : 'runR') : 'run') : 'idle', f = frameOf(d, an, t), fy = g.oy + g.dh * (gfrac(x, bg) + (me ? .006 : .002)) - (me ? jumpY * g.s * .6 : 0), sxp = (x - g.cx) * g.s;
       if (!f) return;
       if (sxp < -200 || sxp > g.W + 200) return;
       ctx.save(); ctx.translate(Math.round(sxp), 0); ctx.scale(face < 0 && !lr ? -1 : 1, 1);   // quadros andando esq./dir. já vêm virados
