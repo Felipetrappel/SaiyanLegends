@@ -9,7 +9,7 @@ const frameOf = (def, anim, t) => { const a = (def.anims && def.anims[anim]) || 
 
 /* ── cenário noturno de Natal: linha do chão + animações (neve, estrelas, aurora, lampiões, árvore, cristais, lua, estrela cadente e o trenó do Papai Noel) ── */
 const GY = .62;   // altura média do chão (fração da imagem)
-const GT = [[0,485],[228,485],[242,502],[338,502],[410,502],[440,505],[560,512],[1050,516],[1100,524],[1480,522],[1486,490],[1898,490]];   // superfície do chão do cenário (x, y em pixels da imagem de 829 px de altura)
+const GT = [[0,485],[228,485],[242,502],[338,502],[410,502],[440,505],[560,512],[1050,516],[1165,632],[1175,640],[1898,640]];   // escada no x≈1050–1165 desce para a caverna de gelo (chão a y≈640)   // superfície do chão do cenário (x, y em pixels da imagem de 829 px de altura)
 const gfrac = (wx, bg) => { const bw = bg.width || 1898, bh = bg.height || 829; let ix = ((wx % (bw * PANELS)) + bw * PANELS) % (bw * PANELS); const i = Math.floor(ix / bw); ix -= i * bw; if (i % 2) ix = bw - ix;
   for (let k = 1; k < GT.length; k++) if (ix <= GT[k][0]) { const a = GT[k - 1], b = GT[k], u = (ix - a[0]) / Math.max(1, b[0] - a[0]); return (a[1] + (b[1] - a[1]) * u) / 829; } return GT[GT.length - 1][1] / 829; };
 const FX_STARS = [[570,62],[992,62],[1054,130],[855,88],[523,125],[1274,66],[95,185],[740,290],[635,240],[847,205],[1295,190],[1610,265],[1860,260],[700,40],[1180,30],[420,30],[250,70],[1560,30],[1750,110],[900,160],[1130,100],[380,200],[1400,300]];
@@ -51,7 +51,7 @@ function lobbyFX(ctx, g, t, bg, phase) {
   ctx.restore();
 }
 const idleH = d => { try { return Math.max(...d.anims.idle.f.map(i => d.frames[i].h)); } catch (e) { return 60; } };
-const PANELS = 3;          // mundo = 3 painéis lado a lado: cenário · cenário espelhado · cenário (as emendas ficam contínuas)
+const PANELS = 1;          // mundo = 3 painéis lado a lado: cenário · cenário espelhado · cenário (as emendas ficam contínuas)
 let pos = null;            // posição X do personagem no mundo (px da imagem), mantida ao reabrir
 
 S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
@@ -69,7 +69,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   const fs = Object.create(SL.GameScene.prototype); fs.pad = {}; fs.pend = {}; fs.editing = false;
   const hud = el('div', 'ctl'), mv = el('div', 'move jm'), acts = el('div', 'acts'); mv.append(fs.makeJoystick());
   const dmb = c => { const b = el('button', 'cbtn ' + c + ' dm', { type: 'button', tabIndex: -1 }); b.innerHTML = `<img class="dmi" src="assets/ui/hud/${c}.png" alt="" draggable="false"><i class="cd"></i><i class="fx"></i>`; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (c === 'bt' && !jumpY && !jumpV) jumpV = 520; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, () => b.classList.remove('on'))); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };
-  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let jumpV = 0, jumpY = 0, inPortal = false; const PORTALS = [{ img: pimg, off: 350, label: 'BATALHA', map: null, fx: true, sz: .3, v: [0, .555, .17, .245], glow: '#b46cff', sw: '196,140,255', sp: '#ecd6ff', lc: '#ffe27a' }, { img: ximg, off: -440, label: 'NATAL', map: 'xmas', fx: true, sz: .3, v: [-.04, .56, .2, .23], glow: '#3fc8ff', sw: '140,225,255', sp: '#d8f6ff', lc: '#9be4ff' }], PX = P => WW() / 2 + P.off;
+  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let jumpV = 0, jumpY = 0, inPortal = false; const PORTALS = [{ img: pimg, off: 291, label: 'BATALHA', map: null, fx: true, sz: .14, v: [0, .555, .17, .245], glow: '#b46cff', sw: '196,140,255', sp: '#ecd6ff', lc: '#ffe27a' }, { img: ximg, off: 521, label: 'NATAL', map: 'xmas', fx: true, sz: .14, v: [-.04, .56, .2, .23], glow: '#3fc8ff', sw: '140,225,255', sp: '#d8f6ff', lc: '#9be4ff' }], PX = P => WW() / 2 + P.off;
   const WW = () => (bg.width || 1898) * PANELS; if (pos == null) pos = WW() / 2; let tx = pos, face = 1, moving = false, raf = 0, last = performance.now(), t = 0; const keys = new Set();
   /* ── outros jogadores (online) ── */
   const others = new Map(), bubbles = new Map();       // id → {name, character, x, tx, f, mv}  ·  nome → {text, until}
@@ -119,7 +119,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
     const sign = (x, txt, w) => { const sxp = (x - g.cx) * g.s, fs2 = Math.round(g.dh * .032), bw = w * g.dh / 887, by = g.oy + g.dh * (GY - .2); if (sxp < -bw || sxp > g.W + bw) return;
       ctx.save(); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(sxp - 3, by, 6, g.dh * .2); ctx.fillStyle = '#c28a4a'; ctx.strokeStyle = '#3a210a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(sxp - bw / 2, by - fs2 * 2.2, bw, fs2 * 2.4, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#2a1405'; ctx.font = `800 ${Math.round(fs2 * .72)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(txt, sxp, by - fs2 * .55, bw - 10); ctx.restore(); };
-    sign(WW() / 2 - 200, 'Aqui você não toma dano', 290); sign(WW() / 2 + 150, 'Lobby', 130);
+    sign(WW() / 2 - 330, 'Aqui você não toma dano', 290); sign(WW() / 2 - 90, 'Lobby', 130);
     PORTALS.forEach(P => { const sxp = (PX(P) - g.cx) * g.s, gy = g.oy + g.dh * (gfrac(PX(P), bg) + .004), { ph, pw } = pdim(P, g), im = P.img;
       if (!(im.complete && im.width && sxp > -pw && sxp < g.W + pw)) return;
       const pu = .5 + .5 * Math.sin(t * 3), bob = P.fx ? Math.sin(t * 2) * g.dh * .008 : 0, top = Math.round(gy - ph - Math.abs(bob) * 1.2 - (P.fx ? g.dh * .01 : 0)); ctx.save();
