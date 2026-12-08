@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../"><title>SAIYAN LEGENDS ONLINE — Trailer</title>
+<style>
+@font-face{font-family:'Upheaval';src:url('assets/fonts/upheavtt.ttf') format('truetype');font-display:block}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Upheaval,system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000;image-rendering:auto}
+#go{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0220cc;color:#fff;cursor:pointer;z-index:5;text-align:center}
+#go b{font-size:clamp(26px,5vw,64px);color:#ffd24a;text-shadow:0 4px 0 #000}#go span{font-size:clamp(14px,2.2vw,26px);color:#d9c8ff}
+#go i{font-style:normal;display:inline-block;padding:14px 34px;border-radius:18px;border:4px solid #ffd24a;background:linear-gradient(#7a3ee0,#4a1da0);font-size:clamp(20px,3vw,36px);box-shadow:0 6px 0 #0008}
+</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="go"><b>SAIYAN LEGENDS ONLINE</b><i>▶ ASSISTIR AO TRAILER</i><span>Feito com o motor do próprio jogo · ative o som</span></div>
+<script>
+/* Modo de gravação (?render): relógio falso e quadros determinísticos. Sem ?render: toca ao vivo, com música. */
+const RENDER = /[?&]render/.test(location.search);
+let FAKE = 0; if (RENDER) { performance.now = () => FAKE; }
+</script>
+<script src="js/config.js"></script><script src="js/room-system.js"></script><script src="js/collision.js"></script>
+<script src="js/samulord-data.js?v=4"></script><script src="js/characters.js"></script><script src="js/fighter.js"></script><script src="js/bot-ai.js"></script>
+<script src="assets/maps/swamp_collision.js"></script><script src="assets/maps/xmas_collision.js"></script>
+<script src="js/game-session.js"></script><script src="js/wind.js"></script><script src="js/mapfx.js"></script><script src="js/keybinds.js"></script><script src="js/game-scene.js"></script>
+<script src="trailer/trailer.js"></script>
+</body></html>

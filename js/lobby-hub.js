@@ -4,8 +4,49 @@
 'use strict';
 const M = SaiyanMenu, S = M.screens, P = SL.Profile, C = SL.Characters, svc = SaiyanGame.service;
 const el = (t, c = '', p = {}) => Object.assign(document.createElement(t), { className: c, ...p });
-const bg = new Image(); bg.src = 'assets/ui/lobby-city.png'; const pimg = new Image(); pimg.src = 'assets/ui/portal.png'; const ximg = new Image(); ximg.src = 'assets/ui/portal-xmas.png';
+const bg = new Image(); bg.src = 'assets/ui/lobby-night.png'; const pimg = new Image(); pimg.src = 'assets/ui/portal.png'; const ximg = new Image(); ximg.src = 'assets/ui/portal-xmas.png';
 const frameOf = (def, anim, t) => { const a = (def.anims && def.anims[anim]) || def.anims.idle; return def.frames[a.f[Math.floor(t * (a.fps || 8)) % a.f.length]]; };
+
+/* ── cenário noturno de Natal: linha do chão + animações (neve, estrelas, aurora, lampiões, árvore, cristais, lua, estrela cadente e o trenó do Papai Noel) ── */
+const GY = .62;   // altura do chão (fração da imagem)
+const FX_STARS = [[570,62],[992,62],[1054,130],[855,88],[523,125],[1274,66],[95,185],[740,290],[635,240],[847,205],[1295,190],[1610,265],[1860,260],[700,40],[1180,30],[420,30],[250,70],[1560,30],[1750,110],[900,160],[1130,100],[380,200],[1400,300]];
+const FX_LAMPS = [[135,415,1],[265,470,.7],[568,452,1],[1198,452,1],[1765,445,1],[155,185,1.3],[305,135,1.3],[1805,190,1.3],[1555,462,.7],[118,462,.6]];
+const FX_CRYS = [[310,610],[445,610],[1385,628],[1785,632],[1180,560],[1650,575]];
+const rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function lobbyFX(ctx, g, t, bg, phase) {
+  const bw = bg.width, S = g.s, W = g.W, H = g.H;
+  const each = fn => { for (let i = 0; i < PANELS; i++) { const px = (i * bw - g.cx) * S; if (px > W + 60 || px + bw * S < -60) continue; fn((ix, iy) => [px + (i % 2 ? bw - ix : ix) * S, g.oy + iy * S]); } };
+  ctx.save();
+  if (phase === 'back') {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, g.oy + g.dh * .42); ctx.clip();      // aurora boreal ondulando no céu
+    for (let k = 0; k < 3; k++) { const gr = ctx.createLinearGradient(0, 0, 0, g.oy + g.dh * .4); const a = .07 + .05 * Math.sin(t * .6 + k * 2); gr.addColorStop(0, `rgba(${k ? '120,80,255' : '170,90,255'},0)`); gr.addColorStop(.5, `rgba(${k == 2 ? '90,200,255' : '150,90,255'},${a})`); gr.addColorStop(1, 'rgba(120,80,255,0)'); ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.moveTo(0, 0); for (let x = 0; x <= W; x += 40) ctx.lineTo(x, g.oy + g.dh * (.18 + k * .04) + Math.sin(x / (210 + k * 70) + t * (.35 + k * .1) + k) * g.dh * .05); ctx.lineTo(W, 0); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    each(P => {
+      FX_STARS.forEach(([x, y], i) => { const [sx, sy] = P(x, y), a = Math.max(0, Math.sin(t * (1.4 + rnd(i) * 2) + i * 5)), z = Math.max(2, S * 3.5) * (.5 + a); ctx.fillStyle = `rgba(255,255,255,${.25 + a * .7})`; ctx.fillRect(sx - z / 2, sy - 1, z, 2); ctx.fillRect(sx - 1, sy - z / 2, 2, z); });
+      const [mx, my] = P(1477, 115), pu = .5 + .5 * Math.sin(t * .9); const mg = ctx.createRadialGradient(mx, my, S * 70, mx, my, S * (190 + pu * 25)); mg.addColorStop(0, `rgba(200,215,255,${.2 + .1 * pu})`); mg.addColorStop(1, 'rgba(200,215,255,0)'); ctx.fillStyle = mg; ctx.fillRect(mx - S * 230, my - S * 230, S * 460, S * 460);
+      FX_LAMPS.forEach(([x, y, r], i) => { const [lx, ly] = P(x, y), f = .75 + .25 * Math.sin(t * 6.5 + i * 3) * Math.sin(t * 2.3 + i), R = S * 62 * r; const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, R); lg.addColorStop(0, `rgba(255,190,80,${.55 * f})`); lg.addColorStop(.4, `rgba(255,150,40,${.2 * f})`); lg.addColorStop(1, 'rgba(255,140,30,0)'); ctx.fillStyle = lg; ctx.fillRect(lx - R, ly - R, R * 2, R * 2); });
+      const [tx2, ty2] = P(1707, 358), sp = .6 + .4 * Math.sin(t * 4); const tg = ctx.createRadialGradient(tx2, ty2, 0, tx2, ty2, S * 50); tg.addColorStop(0, `rgba(255,230,120,${.7 * sp})`); tg.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = tg; ctx.fillRect(tx2 - S * 50, ty2 - S * 50, S * 100, S * 100);
+      for (let k = 0; k < 14; k++) { const yy = 372 + (k % 7) * 15 + rnd(k) * 6, xx = 1707 + (rnd(k + 9) - .5) * (14 + (yy - 372) * .75), [lx, ly] = P(xx, yy), a = Math.max(0, Math.sin(t * 3 + k * 1.9)); ctx.fillStyle = ['rgba(255,80,80,', 'rgba(255,220,90,', 'rgba(120,200,255,', 'rgba(255,255,255,'][k & 3] + (.2 + .8 * a) + ')'; ctx.fillRect(lx - S * 2, ly - S * 2, S * 4, S * 4); }
+      FX_CRYS.forEach(([x, y], i) => { const [cx2, cy2] = P(x, y), a = .5 + .5 * Math.sin(t * 1.8 + i * 1.7), R = S * 55; const cg = ctx.createRadialGradient(cx2, cy2, 0, cx2, cy2, R); cg.addColorStop(0, `rgba(90,200,255,${.25 + .35 * a})`); cg.addColorStop(1, 'rgba(90,200,255,0)'); ctx.fillStyle = cg; ctx.fillRect(cx2 - R, cy2 - R, R * 2, R * 2); });
+    });
+    // estrela cadente a cada ~9 s
+    const sc = t % 9; if (sc < .9) { const u = sc / .9, x0 = W * (.2 + .5 * rnd(Math.floor(t / 9))), x1 = x0 + W * .22 * u, y1 = g.oy + g.dh * (.05 + .13 * u + .1 * rnd(Math.floor(t / 9) + 4)); ctx.strokeStyle = `rgba(255,255,255,${Math.sin(u * Math.PI)})`; ctx.lineWidth = Math.max(2, S * 2); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - W * .07, y1 - g.dh * .035); ctx.stroke(); }
+    // trenó do Papai Noel cruzando o céu a cada ~26 s
+    const tt = (t + 8) % 26; if (tt < 9) { const u = tt / 9, x = -W * .1 + (W * 1.25) * u, y = g.oy + g.dh * (.13 + .03 * Math.sin(u * 6)), z = Math.max(3, S * 2.6); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#150a2c';
+      const px = (dx, dy, w, h) => ctx.fillRect(Math.round(x + dx * z), Math.round(y + dy * z), w * z, h * z);
+      px(0, 0, 14, 5); px(-2, -4, 3, 4); px(0, 5, 18, 1); px(13, -2, 3, 2);                       // trenó
+      for (let k = 0; k < 3; k++) { const rx = 24 + k * 14, bob = Math.sin(t * 9 + k) * .8; ctx.fillStyle = '#150a2c'; ctx.fillRect(Math.round(x + rx * z), Math.round(y + (-1 + bob) * z), 8 * z, 4 * z); ctx.fillRect(Math.round(x + (rx + 7) * z), Math.round(y + (-3 + bob) * z), 3 * z, 3 * z); ctx.fillRect(Math.round(x + (rx + 1) * z), Math.round(y + (3 + bob) * z), z, 3 * z); ctx.fillRect(Math.round(x + (rx + 6) * z), Math.round(y + (3 + bob) * z), z, 3 * z); }
+      ctx.fillStyle = '#ff3030'; ctx.fillRect(Math.round(x + 66 * z), Math.round(y - 2 * z), z * 2, z * 2); ctx.fillStyle = '#150a2c'; ctx.fillRect(Math.round(x + 16 * z), Math.round(y + 2 * z), 8 * z, z);
+      ctx.globalCompositeOperation = 'lighter'; for (let k = 0; k < 14; k++) { const a = 1 - k / 14; ctx.fillStyle = `rgba(255,${200 + k * 3},120,${a * .8})`; ctx.fillRect(Math.round(x - (4 + k * 6) * z + Math.sin(t * 8 + k) * z), Math.round(y + (3 + Math.sin(k + t * 5) * 3) * z), z * 2, z * 2); } }
+  } else {   // neve caindo na frente (3 camadas com paralaxe)
+    ctx.fillStyle = '#fff';
+    for (let L = 0; L < 3; L++) { const n = 55 + L * 15, sz = Math.max(2, H / 420 * (1 + L * .8)), spd = 30 + L * 38; for (let i = 0; i < n; i++) { const r1 = rnd(i + L * 100), r2 = rnd(i * 3 + L * 50), x = ((r1 * W * 1.4 - g.cx * S * (.1 + L * .12) + Math.sin(t * .8 + i) * 14 * (L + 1) - t * (6 + L * 8)) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * .2, y = (r2 * H + t * spd) % H; ctx.globalAlpha = .45 + .15 * L; ctx.fillRect(Math.round(x), Math.round(y), sz, sz); } }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
 const idleH = d => { try { return Math.max(...d.anims.idle.f.map(i => d.frames[i].h)); } catch (e) { return 60; } };
 const PANELS = 3;          // mundo = 3 painéis lado a lado: cenário · cenário espelhado · cenário (as emendas ficam contínuas)
 let pos = null;            // posição X do personagem no mundo (px da imagem), mantida ao reabrir
@@ -25,8 +66,8 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   const fs = Object.create(SL.GameScene.prototype); fs.pad = {}; fs.pend = {}; fs.editing = false;
   const hud = el('div', 'ctl'), mv = el('div', 'move jm'), acts = el('div', 'acts'); mv.append(fs.makeJoystick());
   const dmb = c => { const b = el('button', 'cbtn ' + c + ' dm', { type: 'button', tabIndex: -1 }); b.innerHTML = `<img class="dmi" src="assets/ui/hud/${c}.png" alt="" draggable="false"><i class="cd"></i><i class="fx"></i>`; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (c === 'bt' && !jumpY && !jumpV) jumpV = 520; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, () => b.classList.remove('on'))); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };
-  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let jumpV = 0, jumpY = 0, inPortal = false; const PORTALS = [{ img: pimg, off: 700, label: 'BATALHA', map: null, fx: true, sz: .46, v: [0, .555, .17, .245], glow: '#b46cff', sw: '196,140,255', sp: '#ecd6ff', lc: '#ffe27a' }, { img: ximg, off: -700, label: 'NATAL', map: 'xmas', fx: true, sz: .4, v: [-.04, .56, .2, .23], glow: '#3fc8ff', sw: '140,225,255', sp: '#d8f6ff', lc: '#9be4ff' }], PX = P => WW() / 2 + P.off;
-  const WW = () => (bg.width || 1774) * PANELS; if (pos == null) pos = WW() / 2; let tx = pos, face = 1, moving = false, raf = 0, last = performance.now(), t = 0; const keys = new Set();
+  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let jumpV = 0, jumpY = 0, inPortal = false; const PORTALS = [{ img: pimg, off: 640, label: 'BATALHA', map: null, fx: true, sz: .46, v: [0, .555, .17, .245], glow: '#b46cff', sw: '196,140,255', sp: '#ecd6ff', lc: '#ffe27a' }, { img: ximg, off: -640, label: 'NATAL', map: 'xmas', fx: true, sz: .4, v: [-.04, .56, .2, .23], glow: '#3fc8ff', sw: '140,225,255', sp: '#d8f6ff', lc: '#9be4ff' }], PX = P => WW() / 2 + P.off;
+  const WW = () => (bg.width || 1898) * PANELS; if (pos == null) pos = WW() / 2; let tx = pos, face = 1, moving = false, raf = 0, last = performance.now(), t = 0; const keys = new Set();
   /* ── outros jogadores (online) ── */
   const others = new Map(), bubbles = new Map();       // id → {name, character, x, tx, f, mv}  ·  nome → {text, until}
   let joined = false, lastSent = 0, sx = -1, sf = 0, smv = 0, onlineN = 0;
@@ -49,7 +90,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   const ro = new ResizeObserver(fit); ro.observe(p); fit();
   const geo = () => { const W = cv.width, H = cv.height, s = Math.max(H / bg.height, W / (bg.width * PANELS)), dh = bg.height * s, vw = W / s, cx = Math.min(Math.max(pos - vw / 2, 0), Math.max(0, WW() - vw)); return { W, H, s, dh, vw, cx, oy: H - dh }; };
   const pdim = (P, g) => { const ph = g.dh * P.sz, iw = P.img.width || 816, ih = P.img.height || 974; return { ph, pw: ph * iw / ih }; };
-  const onPortal = e => { const r = cv.getBoundingClientRect(), g = geo(), gy = g.oy + g.dh * .84, cx = (e.clientX - r.left) / r.width * g.W, cy = (e.clientY - r.top) / r.height * g.H; return PORTALS.find(P => { const { ph, pw } = pdim(P, g), sx = (PX(P) - g.cx) * g.s; return Math.abs(cx - sx) < pw * .45 && cy > gy - ph - 6 && cy < gy + 6; }); };
+  const onPortal = e => { const r = cv.getBoundingClientRect(), g = geo(), gy = g.oy + g.dh * (GY + .04), cx = (e.clientX - r.left) / r.width * g.W, cy = (e.clientY - r.top) / r.height * g.H; return PORTALS.find(P => { const { ph, pw } = pdim(P, g), sx = (PX(P) - g.cx) * g.s; return Math.abs(cx - sx) < pw * .45 && cy > gy - ph - 6 && cy < gy + 6; }); };
   const pt = e => { const P = onPortal(e); if (P) { if (!inPortal) { inPortal = true; err.textContent = 'Entrando na batalha...'; SLQuickBattle.go(P.map).then(() => { err.textContent = ''; }, e => { err.textContent = e.message || 'Não foi possível entrar na batalha.'; }).finally(() => { inPortal = false; }); } return; } };   // tocar no cenário NÃO move o personagem: só setas/WASD/joystick (e o toque no portal)
   cv.addEventListener('pointerdown', pt);
   const kd = e => { if (e.target && e.target.tagName === 'INPUT') return; if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'ArrowUp', 'KeyW', 'Space'].includes(e.code)) { keys.add(e.code); e.preventDefault(); } else if (e.key === 'Escape') S.close(); }, ku = e => keys.delete(e.code);
@@ -71,11 +112,12 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       const px = (i * bg.width - g.cx) * g.s, pw = bg.width * g.s; if (px > g.W || px + pw < 0) continue;
       ctx.save(); ctx.translate(Math.round(px), 0); if (i % 2) { ctx.translate(pw, 0); ctx.scale(-1, 1); } ctx.drawImage(bg, 0, g.oy, Math.ceil(pw) + 1, g.dh); ctx.restore();
     }
-    const sign = (x, txt, w) => { const sxp = (x - g.cx) * g.s, fs2 = Math.round(g.dh * .032), bw = w * g.dh / 887, by = g.oy + g.dh * .60; if (sxp < -bw || sxp > g.W + bw) return;
+    if (bg.complete && bg.width) lobbyFX(ctx, g, t, bg, 'back');
+    const sign = (x, txt, w) => { const sxp = (x - g.cx) * g.s, fs2 = Math.round(g.dh * .032), bw = w * g.dh / 887, by = g.oy + g.dh * (GY - .2); if (sxp < -bw || sxp > g.W + bw) return;
       ctx.save(); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(sxp - 3, by, 6, g.dh * .2); ctx.fillStyle = '#c28a4a'; ctx.strokeStyle = '#3a210a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(sxp - bw / 2, by - fs2 * 2.2, bw, fs2 * 2.4, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#2a1405'; ctx.font = `800 ${Math.round(fs2 * .72)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(txt, sxp, by - fs2 * .55, bw - 10); ctx.restore(); };
-    sign(WW() / 2 - 420, 'Aqui você não toma dano', 330); sign(WW() / 2 + 380, 'Lobby', 150);
-    PORTALS.forEach(P => { const sxp = (PX(P) - g.cx) * g.s, gy = g.oy + g.dh * .84, { ph, pw } = pdim(P, g), im = P.img;
+    sign(WW() / 2 - 380, 'Aqui você não toma dano', 330); sign(WW() / 2 + 330, 'Lobby', 150);
+    PORTALS.forEach(P => { const sxp = (PX(P) - g.cx) * g.s, gy = g.oy + g.dh * (GY + .04), { ph, pw } = pdim(P, g), im = P.img;
       if (!(im.complete && im.width && sxp > -pw && sxp < g.W + pw)) return;
       const pu = .5 + .5 * Math.sin(t * 3), bob = P.fx ? Math.sin(t * 2) * g.dh * .008 : 0, top = Math.round(gy - ph - Math.abs(bob) * 1.2 - (P.fx ? g.dh * .01 : 0)); ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sxp, gy - 4, pw * (.42 - (P.fx ? Math.abs(bob) / g.dh * 8 : 0)), 9, 0, 0, 7); ctx.fill();
@@ -89,7 +131,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       const fz = Math.round(g.dh * .034); ctx.font = `800 ${fz}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.fillStyle = P.lc; const lb = window.SLI18n ? SLI18n.t(P.label) : P.label; ctx.strokeText(lb, sxp, top - fz * .3); ctx.fillText(lb, sxp, top - fz * .3); ctx.restore(); });
     const sprite = (id, x, face, moving, name, me, tag, vip, clan) => {
       const d = C.get(C.all[id] ? id : Object.keys(C.all)[0]); if (!d || !d.img || !d.img.complete) return;
-      const sc = Math.max(1, g.H * .14 / idleH(d)), air = me && jumpY > 0, A = d.anims || {}, lr = moving && !air && A.runL && A.runR, an = air ? (jumpV > 0 ? 'jump' : 'fall') : moving ? (lr ? (face < 0 ? 'runL' : 'runR') : 'run') : 'idle', f = frameOf(d, an, t), fy = g.oy + g.dh * (me ? .8 : .78) - (me ? jumpY * g.s * .6 : 0), sxp = (x - g.cx) * g.s;
+      const sc = Math.max(1, g.H * .14 / idleH(d)), air = me && jumpY > 0, A = d.anims || {}, lr = moving && !air && A.runL && A.runR, an = air ? (jumpV > 0 ? 'jump' : 'fall') : moving ? (lr ? (face < 0 ? 'runL' : 'runR') : 'run') : 'idle', f = frameOf(d, an, t), fy = g.oy + g.dh * (me ? GY + .015 : GY) - (me ? jumpY * g.s * .6 : 0), sxp = (x - g.cx) * g.s;
       if (!f) return;
       if (sxp < -200 || sxp > g.W + 200) return;
       ctx.save(); ctx.translate(Math.round(sxp), 0); ctx.scale(face < 0 && !lr ? -1 : 1, 1);   // quadros andando esq./dir. já vêm virados
@@ -107,6 +149,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
     const me = myInfo();
     for (const q of others.values()) sprite(q.character, q.x, q.f, q.mv2, q.name || 'Jogador', false, q.tag, q.vip, q.clan);
     sprite(me.character, pos, face, moving, me.name, true, svc.myTag);
+    if (bg.complete && bg.width) lobbyFX(ctx, g, t, bg, 'front');
     if (window.SLWind) SLWind.draw(ctx, g.W, g.H);
   }
   raf = requestAnimationFrame(frame);
