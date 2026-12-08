@@ -50,6 +50,13 @@ function lobbyFX(ctx, g, t, bg, phase) {
   }
   ctx.restore();
 }
+/* ── física do cenário: superfícies (x1,y1,x2,y2 em pixels da imagem). Todas só seguram por cima (dá para pular através delas). ── */
+const SEGS = [[0,485,228,485],[228,485,242,502],[242,502,338,502],[408,502,440,505],[440,505,560,512],[560,512,1050,516],[1050,516,1165,632],[1165,632,1175,640],[1175,640,1862,640],   // chão, escada e caverna
+  [1110,522,1480,522],[1480,522,1486,490],[1486,490,1875,490],                                                                                                                 // teto da caverna (por cima)
+  [905,266,1003,266],[1080,313,1163,313],[678,397,795,397],[1000,399,1055,399],[812,432,870,432],                                                                              // plataformas flutuantes
+  [346,812,400,812]];                                                                                                                                                        // fundo do buraco
+const segY = (q, x) => (x < q[0] || x > q[2]) ? null : q[1] + (q[3] - q[1]) * (x - q[0]) / Math.max(1, q[2] - q[0]);
+const surfAt = (x, feet, tol) => { let best = null; for (const q of SEGS) { const y = segY(q, x); if (y != null && y >= feet - tol && (best == null || y < best)) best = y; } return best; };
 const idleH = d => { try { return Math.max(...d.anims.idle.f.map(i => d.frames[i].h)); } catch (e) { return 60; } };
 const PANELS = 1;          // mundo = 3 painéis lado a lado: cenário · cenário espelhado · cenário (as emendas ficam contínuas)
 let pos = null;            // posição X do personagem no mundo (px da imagem), mantida ao reabrir
@@ -69,17 +76,17 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   const fs = Object.create(SL.GameScene.prototype); fs.pad = {}; fs.pend = {}; fs.editing = false;
   const hud = el('div', 'ctl'), mv = el('div', 'move jm'), acts = el('div', 'acts'); mv.append(fs.makeJoystick());
   const dmb = c => { const b = el('button', 'cbtn ' + c + ' dm', { type: 'button', tabIndex: -1 }); b.innerHTML = `<img class="dmi" src="assets/ui/hud/${c}.png" alt="" draggable="false"><i class="cd"></i><i class="fx"></i>`; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (c === 'bt' && !jumpY && !jumpV) jumpV = 520; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, () => b.classList.remove('on'))); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };
-  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let jumpV = 0, jumpY = 0, inPortal = false; const PORTALS = [{ img: pimg, off: 291, label: 'BATALHA', map: null, fx: true, sz: .14, v: [0, .555, .17, .245], glow: '#b46cff', sw: '196,140,255', sp: '#ecd6ff', lc: '#ffe27a' }, { img: ximg, off: 521, label: 'NATAL', map: 'xmas', fx: true, sz: .14, v: [-.04, .56, .2, .23], glow: '#3fc8ff', sw: '140,225,255', sp: '#d8f6ff', lc: '#9be4ff' }], PX = P => WW() / 2 + P.off;
+  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let vy = 0, py = 516, onG = true, respT = 0, inPortal = false; const PORTALS = [{ img: pimg, off: 291, label: 'BATALHA', map: null, fx: true, sz: .14, v: [0, .555, .17, .245], glow: '#b46cff', sw: '196,140,255', sp: '#ecd6ff', lc: '#ffe27a' }, { img: ximg, off: 521, label: 'NATAL', map: 'xmas', fx: true, sz: .14, v: [-.04, .56, .2, .23], glow: '#3fc8ff', sw: '140,225,255', sp: '#d8f6ff', lc: '#9be4ff' }], PX = P => WW() / 2 + P.off;
   const WW = () => (bg.width || 1898) * PANELS; if (pos == null) pos = WW() / 2; let tx = pos, face = 1, moving = false, raf = 0, last = performance.now(), t = 0; const keys = new Set();
   /* ── outros jogadores (online) ── */
   const others = new Map(), bubbles = new Map();       // id → {name, character, x, tx, f, mv}  ·  nome → {text, until}
-  let joined = false, lastSent = 0, sx = -1, sf = 0, smv = 0, onlineN = 0;
-  const myInfo = () => ({ x: Math.round(pos), f: face, name: (SL.Auth && SL.Auth.user && SL.Auth.user.name) || SaiyanGame.rooms.me.name || 'Jogador', character: P.picked ? P.selected : Object.keys(C.all)[0] });
+  let joined = false, lastSent = 0, sy = -1, prevX = 0, sx = -1, sf = 0, smv = 0, onlineN = 0;
+  const myInfo = () => ({ x: Math.round(pos), y: Math.round(py), f: face, name: (SL.Auth && SL.Auth.user && SL.Auth.user.name) || SaiyanGame.rooms.me.name || 'Jogador', character: P.picked ? P.selected : Object.keys(C.all)[0] });
   const label = () => { cnt.innerHTML = '<svg viewBox="0 0 24 24" class="lb-crown"><path d="M3 18h18l1-11-5 4-5-8-5 8-5-4z" fill="#ffd45a" stroke="#7a4a00" stroke-width="1.2" stroke-linejoin="round"/></svg>'; cnt.append('Lobby · ' + (svc.mode === 'online' ? others.size + 1 : 1) + ' online'); };
-  const join = () => { if (joined || svc.mode !== 'online') { label(); return; } joined = true; svc.hubJoin(myInfo()).then(list => { if (!list) { joined = false; return; } others.clear(); list.forEach(q => others.set(q.id, { ...q, tx: q.x })); label(); }).catch(() => { joined = false; }); };
+  const join = () => { if (joined || svc.mode !== 'online') { label(); return; } joined = true; svc.hubJoin(myInfo()).then(list => { if (!list) { joined = false; return; } others.clear(); list.forEach(q => others.set(q.id, { ...q, tx: q.x, ty: q.y })); label(); }).catch(() => { joined = false; }); };
   const onHub = e => {
-    if (e.t === 'join') others.set(e.p.id, { ...e.p, tx: e.p.x }); else if (e.t === 'leave') others.delete(e.pid);
-    else if (e.t === 'move') { const q = others.get(e.pid); if (q) { q.tx = e.x; q.f = e.f; q.mv = e.mv; } }
+    if (e.t === 'join') others.set(e.p.id, { ...e.p, tx: e.p.x, y: e.p.y, ty: e.p.y }); else if (e.t === 'leave') others.delete(e.pid);
+    else if (e.t === 'move') { const q = others.get(e.pid); if (q) { q.tx = e.x; q.f = e.f; q.mv = e.mv; if (e.y != null) q.ty = e.y; } }
     label();
   };
   const onStatus = () => { if (svc.mode !== 'online') { joined = false; others.clear(); } join(); label(); };
@@ -101,15 +108,23 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   function frame(now) {
     raf = requestAnimationFrame(frame); if (window.SLPerf) SLPerf.tick(now); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     const up = fs.pad.sUp, jk = keys.has('ArrowUp') || keys.has('KeyW') || keys.has('Space') || up;   // empurrar o joystick para cima / ↑ / W / espaço = pular
-    if (jk && !jumpY && !jumpV) jumpV = 520;
     const hp = up ? 0 : 1;   // joystick para cima: só pula (não desliza para o lado)
     const k = (keys.has('ArrowRight') || keys.has('KeyD') || (hp && fs.pad.right) ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || (hp && fs.pad.left) ? 1 : 0);
-    if (jumpV || jumpY) { jumpY = Math.max(0, jumpY + jumpV * dt); jumpV -= 1500 * dt; if (jumpY <= 0) { jumpY = 0; jumpV = 0; } }
     const SPD = 520;   // px do mundo por segundo
     if (k) { pos = Math.min(WW() - 60, Math.max(60, pos + k * SPD * dt)); tx = pos; face = k; moving = true; }
     else if (Math.abs(tx - pos) > 6) { const dir = Math.sign(tx - pos); pos += dir * Math.min(Math.abs(tx - pos), SPD * dt); face = dir; moving = true; } else moving = false;
-    if (joined && now - lastSent > 110) { const mv = moving ? 1 : 0; if (Math.abs(pos - sx) > 2 || face !== sf || mv !== smv) { svc.hubMove(Math.round(pos), face, mv); sx = pos; sf = face; smv = mv; } lastSent = now; }
-    for (const q of others.values()) { const dx = q.tx - q.x; q.x += dx * Math.min(1, dt * 9); q.mv2 = Math.abs(dx) > 4; }
+    {   /* gravidade, pulo, pousos, paredes do buraco e da caverna */
+      if (pos !== prevX) { if (py > 515 && prevX >= 343 && prevX <= 403) pos = Math.min(403, Math.max(343, pos)); if (py > 525 && pos > 1850) pos = 1850; tx = tx === prevX ? pos : tx; }   // paredes
+      if (respT > 0) { respT -= dt; if (respT <= 0) { pos = tx = 430; py = 502; vy = 0; onG = true; } }
+      else {
+        if (onG) { const gy = surfAt(pos, py, 16); if (gy != null && gy - py <= 12) { py = gy; vy = 0; if (jk) { vy = -700; onG = false; } } else onG = false; }
+        if (!onG) { vy += 1800 * dt; const ny = py + vy * dt; if (vy > 0) { const gy = surfAt(pos, py - 2, 0); if (gy != null && gy <= ny + 1) { py = gy; vy = 0; onG = true; } else py = ny; } else py = ny; if (py > 900) { pos = tx = 430; py = 502; vy = 0; onG = true; } }
+        if (onG && py > 700) respT = .7;   // caiu no buraco: volta para a borda
+      }
+      prevX = pos;
+    }
+    if (joined && now - lastSent > 110) { const mv = moving ? 1 : 0, yy = Math.round(py); if (Math.abs(pos - sx) > 2 || face !== sf || mv !== smv || yy !== sy) { svc.hubMove(Math.round(pos), face, mv, yy); sx = pos; sf = face; smv = mv; sy = yy; } lastSent = now; }
+    for (const q of others.values()) { const dx = q.tx - q.x; q.x += dx * Math.min(1, dt * 9); q.mv2 = Math.abs(dx) > 4; if (q.ty != null) { if (q.y == null) q.y = q.ty; const dy = q.ty - q.y; q.y += dy * Math.min(1, dt * 14); q.air = Math.abs(dy) > 5; q.up = dy < 0; } }
     const g = geo(), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#10204a'; ctx.fillRect(0, 0, g.W, g.H);
     if (bg.complete && bg.width) for (let i = 0; i < PANELS; i++) {          // desenha só os painéis visíveis; o do meio é espelhado
       const px = (i * bg.width - g.cx) * g.s, pw = bg.width * g.s; if (px > g.W || px + pw < 0) continue;
@@ -132,9 +147,9 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
         const gl = ctx.createRadialGradient(vx, vy, 0, vx, vy, ry); gl.addColorStop(0, `rgba(${P.sw},${.25 + .3 * pu})`); gl.addColorStop(1, `rgba(${P.sw},0)`); ctx.fillStyle = gl; ctx.fillRect(vx - rx, vy - ry, rx * 2, ry * 2); ctx.restore();
         ctx.fillStyle = P.sp; for (let k = 0; k < 9; k++) { const ph0 = (t * .35 + k / 9) % 1, sx2 = sxp + Math.sin(k * 12.9 + t) * pw * .38, sy2 = gy - ph0 * ph * 1.05, z = Math.max(2, pw * .022) * (1 - ph0 * .5); ctx.globalAlpha = Math.sin(ph0 * Math.PI) * .9; ctx.fillRect(Math.round(sx2 - z / 2), Math.round(sy2 - z / 2), z, z); } ctx.globalAlpha = 1; }
       const fz = Math.round(g.dh * .034); ctx.font = `800 ${fz}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.fillStyle = P.lc; const lb = window.SLI18n ? SLI18n.t(P.label) : P.label; ctx.strokeText(lb, sxp, top - fz * .3); ctx.fillText(lb, sxp, top - fz * .3); ctx.restore(); });
-    const sprite = (id, x, face, moving, name, me, tag, vip, clan) => {
+    const sprite = (id, x, face, moving, name, me, tag, vip, clan, yy, airF, upF) => {
       const d = C.get(C.all[id] ? id : Object.keys(C.all)[0]); if (!d || !d.img || !d.img.complete) return;
-      const sc = Math.max(.5, g.dh * .095 / idleH(d)), air = me && jumpY > 0, A = d.anims || {}, lr = moving && !air && A.runL && A.runR, an = air ? (jumpV > 0 ? 'jump' : 'fall') : moving ? (lr ? (face < 0 ? 'runL' : 'runR') : 'run') : 'idle', f = frameOf(d, an, t), fy = g.oy + g.dh * (gfrac(x, bg) + (me ? .006 : .002)) - (me ? jumpY * g.s * .6 : 0), sxp = (x - g.cx) * g.s;
+      const sc = Math.max(.5, g.dh * .095 / idleH(d)), air = !!airF, A = d.anims || {}, lr = moving && !air && A.runL && A.runR, an = air ? (upF ? 'jump' : 'fall') : moving ? (lr ? (face < 0 ? 'runL' : 'runR') : 'run') : 'idle', f = frameOf(d, an, t), fy = g.oy + (yy != null ? yy : (surfAt(x, 505, 16) || 516)) * g.s + 2, sxp = (x - g.cx) * g.s;
       if (!f) return;
       if (sxp < -200 || sxp > g.W + 200) return;
       ctx.save(); ctx.translate(Math.round(sxp), 0); ctx.scale(face < 0 && !lr ? -1 : 1, 1);   // quadros andando esq./dir. já vêm virados
@@ -150,8 +165,8 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       }
     };
     const me = myInfo();
-    for (const q of others.values()) sprite(q.character, q.x, q.f, q.mv2, q.name || 'Jogador', false, q.tag, q.vip, q.clan);
-    sprite(me.character, pos, face, moving, me.name, true, svc.myTag);
+    for (const q of others.values()) sprite(q.character, q.x, q.f, q.mv2, q.name || 'Jogador', false, q.tag, q.vip, q.clan, q.y, q.air, q.up);
+    sprite(me.character, pos, face, moving, me.name, true, svc.myTag, '', '', py, !onG, vy < 0);
     if (bg.complete && bg.width) lobbyFX(ctx, g, t, bg, 'front');
     if (window.SLWind) SLWind.draw(ctx, g.W, g.H);
   }

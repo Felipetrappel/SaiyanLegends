@@ -85,7 +85,7 @@ class RemoteRoomService extends Emitter {
   async leaveRoom() { this.current = null; try { await this._req('leave'); } catch (_) {} }
   relay(data) { this._raw({ op: 'relay', data }); }
   async hubJoin(info) { return (await this._req('hubJoin', info)).players || []; }
-  hubMove(x, f, mv) { this._raw({ op: 'hubMove', x, f, mv: mv ? 1 : 0 }); }
+  hubMove(x, f, mv, y) { this._raw({ op: 'hubMove', x, f, mv: mv ? 1 : 0, y }); }
   hubLeave() { this._raw({ op: 'hubLeave' }); }
   sendChat(text, lv, name) { return this._req('chat', { text, lv, name }); }
   async loadProfile(key) { return this._req('loadProfile', { key }); }
@@ -152,7 +152,7 @@ class AutoService extends Emitter {
   get myTag() { return (this.mode === 'online' && this.impl && this.impl.myTag) || ''; }
   /* lobby: só funciona online; offline você anda sozinho */
   async hubJoin(info) { await this.ready; return this.mode === 'online' && this.impl.hubJoin ? this.impl.hubJoin(info) : null; }
-  hubMove(x, f, mv) { if (this.mode === 'online' && this.impl.hubMove) this.impl.hubMove(x, f, mv); }
+  hubMove(x, f, mv, y) { if (this.mode === 'online' && this.impl.hubMove) this.impl.hubMove(x, f, mv, y); }
   hubLeave() { if (this.mode === 'online' && this.impl.hubLeave) this.impl.hubLeave(); }
   /* chat global: online vai para todos; offline só aparece para você (eco local) */
   async sendChat(text, lv, name) { await this.ready; if (this.mode === 'online' && this.impl.sendChat) return this.impl.sendChat(text, lv, name); this.emit('chat', { n: 'l' + Date.now(), name, lv, text, t: Date.now(), local: true }); }

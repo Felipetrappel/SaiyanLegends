@@ -283,10 +283,10 @@ const OPS = {
   },
   hubJoin(s, m) {
     if (!hub.has(s.pid) && hub.size >= HUB_MAX) throw E('Lobby cheio.');
-    const p = { id: s.pid, name: (s.acct ? s.name : clean(m.name, 16)) || s.name || 'Jogador', character: clean(m.character, 24) || 'samulord', x: hubX(m.x), f: m.f < 0 ? -1 : 1, mv: 0, tag: s.tag || '', vip: vipOf(s.pid), clan: s.clan || '' };
+    const p = { id: s.pid, name: (s.acct ? s.name : clean(m.name, 16)) || s.name || 'Jogador', character: clean(m.character, 24) || 'samulord', x: hubX(m.x), f: m.f < 0 ? -1 : 1, mv: 0, y: Math.max(0, Math.min(2000, +m.y || 0)), tag: s.tag || '', vip: vipOf(s.pid), clan: s.clan || '' };
     hub.set(s.pid, p); hubSend(s.pid, { push: 'hub', t: 'join', p }); return { players: [...hub.values()].filter(q => q.id !== s.pid) };
   },
-  hubMove(s, m) { const p = hub.get(s.pid); if (!p) return {}; p.x = hubX(m.x); p.f = m.f < 0 ? -1 : 1; p.mv = m.mv ? 1 : 0; hubSend(s.pid, { push: 'hub', t: 'move', pid: s.pid, x: p.x, f: p.f, mv: p.mv }); return {}; },
+  hubMove(s, m) { const p = hub.get(s.pid); if (!p) return {}; p.x = hubX(m.x); p.f = m.f < 0 ? -1 : 1; p.mv = m.mv ? 1 : 0; p.y = Math.max(0, Math.min(2000, +m.y || 0)); hubSend(s.pid, { push: 'hub', t: 'move', pid: s.pid, x: p.x, f: p.f, mv: p.mv, y: p.y }); return {}; },
   hubLeave(s) { hubLeave(s.pid); return {}; },
   chat(s, m) {
     const text = clean(m.text, 120).replace(/\s+/g, ' ').trim(); if (!text) throw E('Escreva uma mensagem.');
