@@ -27,7 +27,9 @@ function drawName(ctx, tag, name, x, y, o = {}) {
   else if (d) { const h = Math.round(fs * 1.05); ctx.fillStyle = d.bg; ctx.strokeStyle = d.bd; ctx.lineWidth = Math.max(1, fs / 10); ctx.beginPath(); (ctx.roundRect || ctx.rect).call(ctx, sx, y - h + 2, tw - 4, h, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = d.fg; ctx.font = `800 ${Math.round(fs * .8)}px Upheaval,system-ui,sans-serif`; ctx.fillText(d.label, sx + pad, y - 1); sx += tw; }
   if (o.vip && vok) { ctx.imageSmoothingEnabled = true; ctx.drawImage(VIPI, sx, y - vbh * .78, vbw, vbh); sx += vw; }
   else if (o.vip) { ctx.font = `800 ${Math.round(fs * .85)}px Upheaval,system-ui,sans-serif`; ctx.lineWidth = Math.max(2, o.stroke || 0, fs / 5); ctx.strokeStyle = '#000b'; ctx.strokeText('<VIP>', sx, y); ctx.fillStyle = '#ffd23a'; ctx.fillText('<VIP>', sx, y); sx += vw; }
-  ctx.font = `bold ${fs}px Upheaval,system-ui,sans-serif`; ctx.lineWidth = o.stroke || 0; if (o.stroke) { ctx.strokeStyle = '#000b'; ctx.strokeText(name, sx, y); } ctx.fillStyle = o.vip || o.color || '#fff'; ctx.fillText(name, sx, y); ctx.restore(); return nw + tw + vw;
+  ctx.font = `bold ${fs}px Upheaval,system-ui,sans-serif`; ctx.lineWidth = o.stroke || 0; if (o.stroke) { ctx.strokeStyle = '#000b'; ctx.strokeText(name, sx, y); } const nc = o.vip || o.color || '#fff', m = /^#([0-9a-f]{6})$/i.exec(nc), lum = m ? (parseInt(m[1].slice(0, 2), 16) * .299 + parseInt(m[1].slice(2, 4), 16) * .587 + parseInt(m[1].slice(4, 6), 16) * .114) / 255 : 1;
+  if (o.stroke && lum < .3) { ctx.strokeStyle = '#fffe'; ctx.strokeText(name, sx, y); }   // cor escura (ex.: preto) ganha contorno branco para continuar legível
+  ctx.fillStyle = nc; ctx.fillText(name, sx, y); ctx.restore(); return nw + tw + vw;
 }
 /* <VIP> dourado ao lado do nome (null se não for VIP) + aplica a cor do nome no elemento dado */
 const vipChip = v => { if (!v) return null; const s = document.createElement('img'); s.className = 'sl-tag'; s.src = 'assets/tags/vip.png'; s.alt = '<VIP>'; s.title = 'VIP'; s.draggable = false; return s; };

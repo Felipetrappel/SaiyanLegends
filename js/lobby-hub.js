@@ -12,11 +12,11 @@ const ZOOM = 1.55;   // aproximação do cenário no lobby
 const GY = .62;   // altura média do chão (fração da imagem)
 /* ── temas do lobby: imagem, linha do chão (GT), superfícies da física (SEGS) e posições dos portais (em pixels da imagem) ── */
 const THEMES = {
-  night: { id: 'night', src: 'assets/ui/lobby-night.png', w: 1898, h: 829, y0: 516, GT: [[0,485],[228,485],[242,502],[338,502],[410,502],[440,505],[560,512],[1050,516],[1165,632],[1175,640],[1898,640]], SEGS: [[0,485,228,485],[228,485,242,502],[242,502,338,502],[408,502,440,505],[440,505,560,512],[560,512,1050,516],[1050,516,1165,632],[1165,632,1175,640],[1175,640,1862,640],   // chão, escada e caverna
+  night: { id: 'night', src: 'assets/ui/lobby-night.png', w: 1898, h: 829, y0: 516, GT: [[0,485],[228,485],[242,502],[338,502],[410,502],[440,505],[560,512],[1050,516],[1165,632],[1175,640],[1898,640]], SEGS: [[338,502,408,502],[0,485,228,485],[228,485,242,502],[242,502,338,502],[408,502,440,505],[440,505,560,512],[560,512,1050,516],[1050,516,1165,632],[1165,632,1175,640],[1175,640,1862,640],   // chão, escada e caverna
   [1110,522,1480,522],[1480,522,1486,490],[1486,490,1875,490],                                                                                                                 // teto da caverna (por cima)
   [905,266,1003,266],[1080,313,1163,313],[678,397,795,397],[1000,399,1055,399],[812,432,870,432],                                                                              // plataformas flutuantes
   [346,812,400,812]], pit: [343, 403], wall: 1850, resp: [430, 502], pi: [1245, 1445], psz: .14 },
-  day: { id: 'day', src: 'assets/ui/lobby-day.png', w: 1916, h: 821, y0: 510, GT: [[0,487],[375,487],[415,497],[1085,512],[1180,630],[1190,645],[1916,645]], SEGS: [[0,487,375,487],[415,497,430,505],[430,505,1085,510],[1085,512,1180,630],[1180,630,1190,645],[1190,645,1880,645],[1130,512,1300,512],[1300,497,1400,497],[1405,512,1465,512],[1465,490,1500,490],[1500,487,1900,487],[875,279,1040,279],[1080,325,1195,325],[605,387,790,387],[1010,405,1085,405],[805,428,875,428],[385,800,405,800]], pit: [382, 410], wall: 1868, resp: [445, 497], pi: [1300, 1500], psz: .13 }
+  day: { id: 'day', src: 'assets/ui/lobby-day.png', w: 1916, h: 821, y0: 510, GT: [[0,487],[375,487],[415,497],[1085,512],[1180,630],[1190,645],[1916,645]], SEGS: [[375,492,415,497],[0,487,375,487],[415,497,430,505],[430,505,1085,510],[1085,512,1180,630],[1180,630,1190,645],[1190,645,1880,645],[1130,512,1300,512],[1300,497,1400,497],[1405,512,1465,512],[1465,490,1500,490],[1500,487,1900,487],[875,279,1040,279],[1080,325,1195,325],[605,387,790,387],[1010,405,1085,405],[805,428,875,428],[385,800,405,800]], pit: [382, 410], wall: 1868, resp: [445, 497], pi: [1300, 1500], psz: .13 }
 };
 let TH = THEMES[(() => { try { return localStorage.getItem('sl_lobby'); } catch (e) { return null; } })() === 'night' ? 'night' : 'day'];
 const gfrac = (wx, bg) => { const bw = TH.w, bh = TH.h, GT = TH.GT; let ix = Math.max(0, Math.min(bw, wx));
@@ -162,13 +162,13 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
     if (k) { pos = Math.min(WW() - 60, Math.max(60, pos + k * SPD * dt)); tx = pos; face = k; moving = true; }
     else if (Math.abs(tx - pos) > 6) { const dir = Math.sign(tx - pos); pos += dir * Math.min(Math.abs(tx - pos), SPD * dt); face = dir; moving = true; } else moving = false;
     {   /* gravidade, pulo, pousos, paredes do buraco e da caverna */
-      if (pos !== prevX) { if (py > TH.y0 - 1 && prevX >= TH.pit[0] && prevX <= TH.pit[1]) pos = Math.min(TH.pit[1], Math.max(TH.pit[0], pos)); if (py > TH.y0 + 10 && pos > TH.wall) pos = TH.wall; tx = tx === prevX ? pos : tx; }   // paredes
+      if (pos !== prevX) { if (py > TH.y0 + 6 && pos >= TH.pit[0] - 24 && pos <= TH.pit[1] + 24) pos = Math.min(TH.pit[1], Math.max(TH.pit[0], pos)); if (py > TH.y0 + 10 && pos > TH.wall) pos = TH.wall; tx = tx === prevX ? pos : tx; }   // paredes
       if (respT > 0) { respT -= dt; if (respT <= 0) { pos = tx = TH.resp[0]; py = TH.resp[1]; vy = 0; onG = true; } }
       else {
-        if (onG) { const gy = surfAt(pos, py, 16); if (gy != null && gy - py <= 12) { py = gy; vy = 0; if (jk || jumpReq) { vy = -700; onG = false; } } else onG = false; }
+        if (onG) { const gy = surfAt(pos, py, 26); if (gy != null && gy - py <= 12) { py = gy; vy = 0; if (jk || jumpReq) { vy = -700; onG = false; } } else onG = false; }
         jumpReq = false;
         if (!onG) { vy += 1800 * dt; const ny = py + vy * dt; if (vy > 0) { const gy = surfAt(pos, py - 2, 0); if (gy != null && gy <= ny + 1) { py = gy; vy = 0; onG = true; } else py = ny; } else py = ny; if (py > 900) { pos = tx = TH.resp[0]; py = TH.resp[1]; vy = 0; onG = true; } }
-        if (onG && py > 700) respT = .7;   // caiu no buraco: volta para a borda
+        if (py > TH.y0 + 200) respT = .3;   // caiu no buraco: volta para a borda
       }
       prevX = pos;
     }
@@ -204,8 +204,8 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       ctx.save(); ctx.translate(Math.round(sxp), 0); ctx.scale(face < 0 && !lr ? -1 : 1, 1);   // quadros andando esq./dir. já vêm virados
       ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, fy, f.w * sc * .35, 7 * (g.dh / 887) + 3, 0, 0, 7); ctx.fill();
       ctx.drawImage(d.img, f.x, f.y, f.w, f.h, Math.round(-f.ax * sc), Math.round(fy - f.ay * sc), f.w * sc, f.h * sc); ctx.restore();
-      const ny = fy - idleH(d) * sc - g.dh * .03; if (me && SL.Profile) { ctx.font = `800 ${Math.round(g.dh * .03)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.fillStyle = '#fff'; ctx.strokeText('lvl. ' + SL.Profile.level, sxp, ny - g.dh * .045); ctx.fillText('lvl. ' + SL.Profile.level, sxp, ny - g.dh * .045); }
-      SLTags.drawName(ctx, tag, name, sxp, ny, { size: Math.round(g.dh * .04), color: me ? '#ffe27a' : '#fff', stroke: 4, vip: me ? ((window.SLVip && SLVip.mine()) || '') : (vip || ''), clan: me ? (svc.myClan || '') : (clan || '') });
+      const ny = fy - idleH(d) * sc - g.dh * .03; if (me && SL.Profile) { ctx.font = `800 ${Math.round(g.dh * .021)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = '#fff'; ctx.strokeText('lvl. ' + SL.Profile.level, sxp, ny - g.dh * .03); ctx.fillText('lvl. ' + SL.Profile.level, sxp, ny - g.dh * .03); }
+      SLTags.drawName(ctx, tag, name, sxp, ny, { size: Math.round(g.dh * .027), color: me ? '#ffe27a' : '#fff', stroke: 4, vip: me ? ((window.SLVip && SLVip.mine()) || '') : (vip || ''), clan: me ? (svc.myClan || '') : (clan || '') });
       ctx.font = `bold ${Math.round(g.dh * .04)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center';
       const b = bubbles.get(name); if (b && b.until > now) {            // balão de fala
         const fs = Math.round(g.dh * .036); ctx.font = `600 ${fs}px Upheaval,system-ui,sans-serif`; const w = Math.min(g.W * .5, ctx.measureText(b.text).width + fs * 1.2), by = ny - fs * 2.2;
