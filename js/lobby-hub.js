@@ -184,7 +184,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       ctx.fillStyle = '#2a1405'; ctx.font = `800 ${Math.round(fs2 * .72)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(txt, sxp, by - fs2 * .55, bw - 10); ctx.restore(); };
     PORTALS.forEach(P => { const sxp = (PX(P) - g.cx) * g.s, gy = g.oy + g.dh * (gfrac(PX(P), bg) + .004), { ph, pw } = pdim(P, g), im = P.img;
       if (!(im.complete && im.width && sxp > -pw && sxp < g.W + pw)) return;
-      const pu = .5 + .5 * Math.sin(t * 3), bob = P.fx ? Math.sin(t * 2) * g.dh * .008 : 0, top = Math.round(gy - ph - Math.abs(bob) * 1.2 - (P.fx ? g.dh * .01 : 0)); ctx.save();
+      const pu = .5 + .5 * Math.sin(t * 3), bob = 0, top = Math.round(gy - ph); ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sxp, gy - 4, pw * (.42 - (P.fx ? Math.abs(bob) / g.dh * 8 : 0)), 9, 0, 0, 7); ctx.fill();
       ctx.shadowColor = P.glow; ctx.shadowBlur = 14 + pu * (P.fx ? 34 : 22); ctx.drawImage(im, Math.round(sxp - pw / 2), top, pw, ph); ctx.shadowBlur = 0;
       if (P.fx) {   /* animação do portal de gelo: redemoinho girando no vórtice + cintilações subindo */
