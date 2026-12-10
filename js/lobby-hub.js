@@ -8,6 +8,7 @@ const bg = new Image(); bg.src = (() => { try { return localStorage.getItem('sl_
 const frameOf = (def, anim, t) => { const a = (def.anims && def.anims[anim]) || def.anims.idle; return def.frames[a.f[Math.floor(t * (a.fps || 8)) % a.f.length]]; };
 
 /* ── cenário noturno de Natal: linha do chão + animações (neve, estrelas, aurora, lampiões, árvore, cristais, lua, estrela cadente e o trenó do Papai Noel) ── */
+const ZOOM = 1.55;   // aproximação do cenário no lobby
 const GY = .62;   // altura média do chão (fração da imagem)
 /* ── temas do lobby: imagem, linha do chão (GT), superfícies da física (SEGS) e posições dos portais (em pixels da imagem) ── */
 const THEMES = {
@@ -117,13 +118,13 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   tg.addEventListener('click', e => { e.currentTarget.blur(); chHid = !chHid; try { localStorage.setItem('sl_matchchat_hidden', chHid ? '1' : '0'); } catch (x) {} applyCh(); if (chHid) inp.blur(); });
   const clanB = el('button', 'lb-btn lb-clan', { type: 'button', title: 'Clã', ariaLabel: 'Clã' }); clanB.append(el('img', 'lb-clan-img', { src: 'assets/ui/clan.png', alt: '', draggable: false })); clanB.addEventListener('click', () => S.open('clan', clanB));
   const themeB = el('button', 'lb-btn lb-theme', { type: 'button', title: 'Trocar cenário', ariaLabel: 'Trocar cenário' }); themeB.textContent = TH.id === 'day' ? '☀' : '☾';
-  themeB.addEventListener('click', () => { const n = TH.id === 'day' ? 'night' : 'day'; TH = THEMES[n]; try { localStorage.setItem('sl_lobby', n); } catch (e) { } bg.src = TH.src; themeB.textContent = n === 'day' ? '☀' : '☾'; pos = TH.w / 2; if (typeof tx !== 'undefined') tx = pos; py = TH.y0; vy = 0; onG = true; respT = 0; prevX = pos; });
+  themeB.addEventListener('click', () => { const n = TH.id === 'day' ? 'night' : 'day'; TH = THEMES[n]; try { localStorage.setItem('sl_lobby', n); } catch (e) { } bg.src = TH.src; themeB.textContent = n === 'day' ? '☀' : '☾'; pos = TH.w / 2; if (typeof tx !== 'undefined') tx = pos; py = camPy = TH.y0; vy = 0; onG = true; respT = 0; prevX = pos; });
   p.append(cv, back, clanB, themeB, cnt, chat, tg); back.addEventListener('click', () => S.close());
   /* HUD novo (joystick + 6 botões em losango) — mesmo layout do jogo; no lobby não há dano: os botões só dão o efeito visual */
   const fs = Object.create(SL.GameScene.prototype); fs.pad = {}; fs.pend = {}; fs.editing = false;
   const hud = el('div', 'ctl'), mv = el('div', 'move jm'), acts = el('div', 'acts'); mv.append(fs.makeJoystick());
   const dmb = c => { const b = el('button', 'cbtn ' + c + ' dm', { type: 'button', tabIndex: -1 }); b.innerHTML = `<img class="dmi" src="assets/ui/hud/${c}.png" alt="" draggable="false"><i class="cd"></i><i class="fx"></i>`; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); if (c === 'bt') jumpReq = true; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, () => b.classList.remove('on'))); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };
-  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let jumpReq = false, vy = 0, py = TH.y0, onG = true, respT = 0, inPortal = false; const PORTALS = [{ img: pimg, k: 0, label: 'BATALHA', map: null, fx: true, sz: 0, v: [0, .555, .17, .245], glow: '#b46cff', sw: '196,140,255', sp: '#ecd6ff', lc: '#ffe27a' }, { img: ximg, k: 1, label: 'NATAL', map: 'xmas', fx: true, sz: 0, v: [-.04, .56, .2, .23], glow: '#3fc8ff', sw: '140,225,255', sp: '#d8f6ff', lc: '#9be4ff' }], PX = P => TH.pi[P.k];
+  acts.append(...['md', 'sp', 'power', 'bt', 'pk', 'atk'].map(dmb)); hud.append(mv, acts); p.append(hud); fs.initCustomize(hud, p); let camPy = TH.y0, jumpReq = false, vy = 0, py = TH.y0, onG = true, respT = 0, inPortal = false; const PORTALS = [{ img: pimg, k: 0, label: 'BATALHA', map: null, fx: true, sz: 0, v: [0, .555, .17, .245], glow: '#b46cff', sw: '196,140,255', sp: '#ecd6ff', lc: '#ffe27a' }, { img: ximg, k: 1, label: 'NATAL', map: 'xmas', fx: true, sz: 0, v: [-.04, .56, .2, .23], glow: '#3fc8ff', sw: '140,225,255', sp: '#d8f6ff', lc: '#9be4ff' }], PX = P => TH.pi[P.k];
   const WW = () => (bg.width || TH.w) * PANELS; if (pos == null) pos = TH.w / 2; let tx = pos, face = 1, moving = false, raf = 0, last = performance.now(), t = 0; const keys = new Set();
   /* ── outros jogadores (online) ── */
   const others = new Map(), bubbles = new Map();       // id → {name, character, x, tx, f, mv}  ·  nome → {text, until}
@@ -145,7 +146,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   svc.on('hub', onHub); svc.on('status', onStatus); svc.on('chat', onChat); drawLog(); label(); join();
   const fit = () => { const r = p.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.max(2, Math.round(r.width * d)); cv.height = Math.max(2, Math.round(r.height * d)); };
   const ro = new ResizeObserver(fit); ro.observe(p); fit();
-  const geo = () => { const W = cv.width, H = cv.height, s = Math.max(H / bg.height, W / (bg.width * PANELS)), dh = bg.height * s, vw = W / s, cx = Math.min(Math.max(pos - vw / 2, 0), Math.max(0, WW() - vw)); return { W, H, s, dh, vw, cx, oy: H - dh }; };
+  const geo = () => { const W = cv.width, H = cv.height, s = Math.max(H / bg.height * ZOOM, W / (bg.width * PANELS)), dh = bg.height * s, vw = W / s, cx = Math.min(Math.max(pos - vw / 2, 0), Math.max(0, WW() - vw)); return { W, H, s, dh, vw, cx, oy: Math.min(0, Math.max(H - dh, H * .62 - camPy * s)) }; };   // câmera segue o personagem também na vertical
   const pdim = (P, g) => { const ph = g.dh * TH.psz, iw = P.img.width || 816, ih = P.img.height || 974; return { ph, pw: ph * iw / ih }; };
   const onPortal = e => { const r = cv.getBoundingClientRect(), g = geo(), cx = (e.clientX - r.left) / r.width * g.W, cy = (e.clientY - r.top) / r.height * g.H; return PORTALS.find(P => { const { ph, pw } = pdim(P, g), sx = (PX(P) - g.cx) * g.s, gy = g.oy + g.dh * (gfrac(PX(P), bg) + .004); return Math.abs(cx - sx) < pw * .45 && cy > gy - ph - 6 && cy < gy + 6; }); };
   const pt = e => { const P = onPortal(e); if (P) { if (!inPortal) { inPortal = true; err.textContent = 'Entrando na batalha...'; SLQuickBattle.go(P.map).then(() => { err.textContent = ''; }, e => { err.textContent = e.message || 'Não foi possível entrar na batalha.'; }).finally(() => { inPortal = false; }); } return; } };   // tocar no cenário NÃO move o personagem: só setas/WASD/joystick (e o toque no portal)
@@ -171,6 +172,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       }
       prevX = pos;
     }
+    camPy += (py - camPy) * Math.min(1, dt * 6);
     if (joined && now - lastSent > 110) { const mv = moving ? 1 : 0, yy = Math.round(py); if (Math.abs(pos - sx) > 2 || face !== sf || mv !== smv || yy !== sy) { svc.hubMove(Math.round(pos), face, mv, yy); sx = pos; sf = face; smv = mv; sy = yy; } lastSent = now; }
     for (const q of others.values()) { const dx = q.tx - q.x; q.x += dx * Math.min(1, dt * 9); q.mv2 = Math.abs(dx) > 4; if (q.ty != null) { if (q.y == null) q.y = q.ty; const dy = q.ty - q.y; q.y += dy * Math.min(1, dt * 14); q.air = Math.abs(dy) > 5; q.up = dy < 0; } }
     const g = geo(), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#10204a'; ctx.fillRect(0, 0, g.W, g.H);
