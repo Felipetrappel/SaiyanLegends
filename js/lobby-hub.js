@@ -146,7 +146,7 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
   svc.on('hub', onHub); svc.on('status', onStatus); svc.on('chat', onChat); drawLog(); label(); join();
   const fit = () => { const r = p.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.max(2, Math.round(r.width * d)); cv.height = Math.max(2, Math.round(r.height * d)); };
   const ro = new ResizeObserver(fit); ro.observe(p); fit();
-  const geo = () => { const W = cv.width, H = cv.height, s = Math.max(H / bg.height * ZOOM, W / (bg.width * PANELS)), dh = bg.height * s, vw = W / s, cx = Math.min(Math.max(pos - vw / 2, 0), Math.max(0, WW() - vw)); return { W, H, s, dh, vw, cx, oy: Math.min(0, Math.max(H - dh, H * .62 - camPy * s)) }; };   // câmera segue o personagem também na vertical
+  const geo = () => { const W = cv.width, H = cv.height, s = Math.max(H / bg.height * ZOOM, W / (bg.width * PANELS)), dh = bg.height * s, vw = W / s, cx = Math.min(Math.max(pos - vw / 2, 0), Math.max(0, WW() - vw)); return { W, H, s, dh, vw, cx, oy: Math.min(0, Math.max(H - dh, H * .5 - camPy * s)) }; };   // câmera segue o personagem também na vertical
   const pdim = (P, g) => { const ph = g.dh * TH.psz, iw = P.img.width || 816, ih = P.img.height || 974; return { ph, pw: ph * iw / ih }; };
   const onPortal = e => { const r = cv.getBoundingClientRect(), g = geo(), cx = (e.clientX - r.left) / r.width * g.W, cy = (e.clientY - r.top) / r.height * g.H; return PORTALS.find(P => { const { ph, pw } = pdim(P, g), sx = (PX(P) - g.cx) * g.s, gy = g.oy + g.dh * (gfrac(PX(P), bg) + .004); return Math.abs(cx - sx) < pw * .45 && cy > gy - ph - 6 && cy < gy + 6; }); };
   const pt = e => { const P = onPortal(e); if (P) { if (!inPortal) { inPortal = true; err.textContent = 'Entrando na batalha...'; SLQuickBattle.go(P.map).then(() => { err.textContent = ''; }, e => { err.textContent = e.message || 'Não foi possível entrar na batalha.'; }).finally(() => { inPortal = false; }); } return; } };   // tocar no cenário NÃO move o personagem: só setas/WASD/joystick (e o toque no portal)
@@ -159,7 +159,8 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
     const hp = up ? 0 : 1;   // joystick para cima: só pula (não desliza para o lado)
     const k = (keys.has('ArrowRight') || keys.has('KeyD') || (hp && fs.pad.right) ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') || (hp && fs.pad.left) ? 1 : 0);
     const SPD = 520;   // px do mundo por segundo
-    if (k) { pos = Math.min(WW() - 60, Math.max(60, pos + k * SPD * dt)); tx = pos; face = k; moving = true; }
+    const lim = bg.height ? Math.max(60, geo().vw * .3) : 60;   // o personagem para antes de ficar atrás dos botões da tela
+    if (k) { pos = Math.min(WW() - lim, Math.max(lim, pos + k * SPD * dt)); tx = pos; face = k; moving = true; }
     else if (Math.abs(tx - pos) > 6) { const dir = Math.sign(tx - pos); pos += dir * Math.min(Math.abs(tx - pos), SPD * dt); face = dir; moving = true; } else moving = false;
     {   /* gravidade, pulo, pousos, paredes do buraco e da caverna */
       if (pos !== prevX) { if (py > TH.y0 + 6 && pos >= TH.pit[0] - 24 && pos <= TH.pit[1] + 24) pos = Math.min(TH.pit[1], Math.max(TH.pit[0], pos)); if (py > TH.y0 + 10 && pos > TH.wall) pos = TH.wall; tx = tx === prevX ? pos : tx; }   // paredes
