@@ -181,7 +181,6 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
       const px = (i * bg.width - g.cx) * g.s, pw = bg.width * g.s; if (px > g.W || px + pw < 0) continue;
       ctx.save(); ctx.translate(Math.round(px), 0); if (i % 2) { ctx.translate(pw, 0); ctx.scale(-1, 1); } ctx.drawImage(bg, 0, g.oy, Math.ceil(pw) + 1, g.dh); ctx.restore();
     }
-    if (bg.complete && bg.width) (TH.id === 'day' ? dayFX : lobbyFX)(ctx, g, t, bg, 'back');
     const sign = (x, txt, w) => { const sxp = (x - g.cx) * g.s, fs2 = Math.round(g.dh * .032), bw = w * g.dh / 887, by = g.oy + g.dh * (GY - .2); if (sxp < -bw || sxp > g.W + bw) return;
       ctx.save(); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(sxp - 3, by, 6, g.dh * .2); ctx.fillStyle = '#c28a4a'; ctx.strokeStyle = '#3a210a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(sxp - bw / 2, by - fs2 * 2.2, bw, fs2 * 2.4, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#2a1405'; ctx.font = `800 ${Math.round(fs2 * .72)}px Upheaval,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(txt, sxp, by - fs2 * .55, bw - 10); ctx.restore(); };
@@ -217,8 +216,6 @@ S.register('hub', { title: 'Lobby', sticky: true, noFocus: true, build(p) {
     const me = myInfo();
     for (const q of others.values()) sprite(q.character, q.x, q.f, q.mv2, q.name || 'Jogador', false, q.tag, q.vip, q.clan, q.y, q.air, q.up);
     sprite(me.character, pos, face, moving, me.name, true, svc.myTag, '', '', py, !onG, vy < 0);
-    if (bg.complete && bg.width) (TH.id === 'day' ? dayFX : lobbyFX)(ctx, g, t, bg, 'front');
-    if (window.SLWind) SLWind.draw(ctx, g.W, g.H);
   }
   raf = requestAnimationFrame(frame);
   return () => { cancelAnimationFrame(raf); if (joined) svc.hubLeave(); svc.off('hub', onHub); svc.off('status', onStatus); svc.off('chat', onChat); ro.disconnect(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); hud.remove(); removeEventListener('resize', fs._rl); };
